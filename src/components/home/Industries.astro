@@ -432,7 +432,8 @@ const ids = [...order, 'government'];
 </script>
 
 <style>
-  .ind { background: var(--wash); }
+  .ind { --band: clamp(56px, 6vw, 88px); background: var(--wash); }
+  .ind .sec-head { margin-bottom: clamp(24px, 3vw, 36px); }
 
   .ind-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
   .ind-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: #fff; color: var(--ink-2); font-size: 15px; font-weight: 560; cursor: pointer; transition: background-color 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s; }

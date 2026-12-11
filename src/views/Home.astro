@@ -2,19 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Hero from '../components/home/Hero.astro';
 import Missions from '../components/home/Missions.astro';
-import HowItWorks from '../components/home/HowItWorks.astro';
-import Services from '../components/home/Services.astro';
 import Industries from '../components/home/Industries.astro';
-import Dots from '../components/home/Dots.astro';
-import Platform from '../components/home/Platform.astro';
-import Estimator from '../components/home/Estimator.astro';
-import Cases from '../components/home/Cases.astro';
-import Process from '../components/home/Process.astro';
-import Compare from '../components/home/Compare.astro';
-import Plans from '../components/home/Plans.astro';
-import Insights from '../components/home/Insights.astro';
-import Faq from '../components/home/Faq.astro';
-import FinalCta from '../components/home/FinalCta.astro';
 import type { Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -24,16 +12,4 @@ const { lang } = Astro.props;
   <Hero lang={lang} />
   <Industries lang={lang} />
   <Missions lang={lang} />
-  <HowItWorks lang={lang} />
-  <Services lang={lang} />
-  <Dots lang={lang} />
-  <Platform lang={lang} />
-  <Estimator lang={lang} />
-  <Cases lang={lang} />
-  <Process lang={lang} />
-  <Compare lang={lang} />
-  <Plans lang={lang} />
-  <Insights lang={lang} />
-  <Faq lang={lang} />
-  <FinalCta lang={lang} />
 </Base>

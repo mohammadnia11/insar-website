@@ -17,7 +17,7 @@ type Id = keyof typeof plates;
 <Base lang={lang} title={pg.title} description={pg.lead} current="services">
   <PageHead title={pg.h1} lead={pg.lead} visual={monitorPlate(400, 250, 17)} caption={t.common.synthetic}>
     <div class="pg-actions">
-      <a class="btn btn--light" href={`${path(lang, '/')}#estimate`}>{t.hero.submit}<Icon name="arrow-right" size={18} /></a>
+      <a class="btn btn--light" href={path(lang, '/contact/')}>{t.hero.submit}<Icon name="arrow-right" size={18} /></a>
       <a class="btn btn--ghost" href={path(lang, '/contact/')}>{t.cta.secondary}</a>
     </div>
   </PageHead>

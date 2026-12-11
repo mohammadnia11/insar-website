@@ -35,6 +35,14 @@ const en = {
   },
 
   hero: {
+    head: 'Free, open satellite data.',
+    accent: 'Highly competitive prices.',
+    short: 'Full-resolution InSAR monitoring of subsidence, settlement and slope movement. Guaranteed quality.',
+    primary: 'Free feasibility check',
+    more: 'See what we measure',
+    year: 'Year',
+    drag: 'Drag to turn',
+    sceneLabel: '3D view of a synthetic city: measured points sink with the ground from 2016 to 2026',
     title: 'See the ground move, millimetre by millimetre.',
     lead: 'SARV turns satellite radar (InSAR) into full-resolution maps and time series of subsidence, settlement and slope movement. We build on free, open data from Sentinel-1 and NISAR, so you get years of history within weeks, at a highly competitive price.',
     formTitle: 'What do you need to monitor?',
@@ -73,7 +81,7 @@ const en = {
   },
 
   missions: {
-    title: 'Free, open satellite data. Highly competitive prices.',
+    title: 'You pay for analysis, not for imagery.',
     lead: 'Our core data comes from Sentinel-1 and NISAR, radar missions whose imagery is free and open to everyone. You pay for expert analysis, not for imagery, which keeps our prices among the most competitive on the market.',
     stat: '0',
     statText: 'imagery fees in your quote for Sentinel-1 and NISAR data',

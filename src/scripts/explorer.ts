@@ -21,7 +21,7 @@ const EPOCH = 12 / 365.25;
 const STORY_KIND: Record<number, Story> = { 1: 'subsidence', 2: 'tunnel', 3: 'landslide', 4: 'uplift', 5: 'bridge', 6: 'rail', 7: 'stable' };
 
 /* ------------------------------------------------------------------ helpers */
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -35,7 +35,7 @@ const hash2 = (x: number, y: number) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
-const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+export const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 function vnoise(x: number, y: number) {
   const xi = Math.floor(x), yi = Math.floor(y);
   const xf = x - xi, yf = y - yi;
@@ -48,7 +48,7 @@ function fbm(x: number, y: number, oct = 4) {
   for (let i = 0; i < oct; i++) { s += amp * vnoise(x * f, y * f); n += amp; amp *= 0.5; f *= 2.03; }
   return s / n;
 }
-function gauss(r: () => number) {
+export function gauss(r: () => number) {
   let u = 0, v = 0;
   while (u === 0) u = r();
   while (v === 0) v = r();
@@ -56,7 +56,7 @@ function gauss(r: () => number) {
 }
 
 /* Diverging ramp in the brand glazes: pomegranate → saffron → jade → turquoise → lapis */
-const RAMP: [number, [number, number, number]][] = [
+export const RAMP: [number, [number, number, number]][] = [
   [0.0, [122, 14, 38]],
   [0.18, [211, 38, 58]],
   [0.36, [240, 122, 43]],
@@ -66,7 +66,7 @@ const RAMP: [number, [number, number, number]][] = [
   [0.9, [60, 120, 226]],
   [1.0, [44, 64, 176]],
 ];
-function rampColor(t: number) {
+export function rampColor(t: number) {
   t = Math.max(0, Math.min(1, t));
   for (let i = 1; i < RAMP.length; i++) {
     if (t <= RAMP[i][0]) {
@@ -88,28 +88,28 @@ const cityD = (x: number, y: number) => {
   const dx = (x + 0.6) / 3.4, dy = (y + 0.2) / 2.5;
   return Math.sqrt(dx * dx + dy * dy) + 0.24 * (fbm(x * 0.9 + 11, y * 0.9 + 3, 3) - 0.5);
 };
-const hillH = (x: number, y: number) => smooth((x - 1.5) / 1.6) * smooth((-y - 0.9) / 1.3) * (0.55 + 0.9 * fbm(x * 0.8 + 5, y * 0.8 + 9, 4));
+export const hillH = (x: number, y: number) => smooth((x - 1.5) / 1.6) * smooth((-y - 0.9) / 1.3) * (0.55 + 0.9 * fbm(x * 0.8 + 5, y * 0.8 + 9, 4));
 
 // deformation sources
-const BOWL = { x: 1.25, y: 0.62, sx: 1.55, sy: 1.0, rot: 0.42, amp: -42 };
-const UPLIFT = { x: -2.95, y: 1.35, s: 0.62, amp: 7.5 };
-const SLIDE = { x: 3.25, y: -2.05, sx: 0.42, sy: 0.62, rot: -0.5 };
-const TUN = { ax: -3.3, ay: -0.95, bx: 0.55, by: 0.12, w: 0.11, amp: -28 };
+export const BOWL = { x: 1.25, y: 0.62, sx: 1.55, sy: 1.0, rot: 0.42, amp: -42 };
+export const UPLIFT = { x: -2.95, y: 1.35, s: 0.62, amp: 7.5 };
+export const SLIDE = { x: 3.25, y: -2.05, sx: 0.42, sy: 0.62, rot: -0.5 };
+export const TUN = { ax: -3.3, ay: -0.95, bx: 0.55, by: 0.12, w: 0.11, amp: -28 };
 
-function bowlW(x: number, y: number) {
+export function bowlW(x: number, y: number) {
   const c = Math.cos(BOWL.rot), s = Math.sin(BOWL.rot);
   const dx = x - BOWL.x, dy = y - BOWL.y;
   const u = (dx * c + dy * s) / BOWL.sx, v = (-dx * s + dy * c) / BOWL.sy;
   return Math.exp(-0.5 * (u * u + v * v));
 }
-function slideW(x: number, y: number) {
+export function slideW(x: number, y: number) {
   const c = Math.cos(SLIDE.rot), s = Math.sin(SLIDE.rot);
   const dx = x - SLIDE.x, dy = y - SLIDE.y;
   const u = (dx * c + dy * s) / SLIDE.sx, v = (-dx * s + dy * c) / SLIDE.sy;
   const r = Math.sqrt(u * u + v * v);
   return r < 1 ? smooth(1 - r) : 0;
 }
-function tunnelW(x: number, y: number) {
+export function tunnelW(x: number, y: number) {
   const vx = TUN.bx - TUN.ax, vy = TUN.by - TUN.ay;
   const L2 = vx * vx + vy * vy;
   let k = ((x - TUN.ax) * vx + (y - TUN.ay) * vy) / L2;
@@ -121,7 +121,7 @@ function tunnelW(x: number, y: number) {
 }
 
 /** Land class and radar brightness at a point. cls: 0 water 1 urban 2 street 3 park 4 field 5 bare 6 hill 7 bridge 8 rail 9 road */
-function land(x: number, y: number, noise: number) {
+export function land(x: number, y: number, noise: number) {
   const ry = riverY(x);
   const dRiver = Math.abs(y - ry);
   if (Math.abs(x - BRIDGE_X) < 0.035 && dRiver < 0.15) return { cls: 7, a: 0.95 };

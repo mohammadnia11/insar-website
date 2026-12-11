@@ -1,7 +1,8 @@
 ---
 import Icon from '../ui/Icon.astro';
 import R from '../ui/R.astro';
-import { getDict, type Lang } from '../../i18n';
+import { getDict, path, digits, type Lang } from '../../i18n';
+import { SITE } from '../../config/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -22,13 +23,14 @@ const open = [
   { cm: 24, tone: 'lapis' },
 ];
 const qIcons = ['grid', 'layers', 'badge'] as const;
+const c = t.cta;
+const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.snapshot.days) };
 ---
 <section class="band od" aria-labelledby="od-title">
   <div class="wrap">
     <div class="od-head">
       <div>
         <h2 id="od-title" class="h2">{m.title}</h2>
-        <p class="lead">{m.lead}</p>
       </div>
       <p class="od-stat"><b class="num">{m.stat}</b><span>{m.statText}</span></p>
     </div>
@@ -45,40 +47,33 @@ const qIcons = ['grid', 'layers', 'badge'] as const;
           <ul class="ticks">{it.facts.map((x) => <li>{x}</li>)}</ul>
         </article>
       ))}
-      <div class="od-more">
-        <p class="od-more-t">{m.more}</p>
-        <ul>{m.items.map((x) => <li>{x}</li>)}</ul>
-      </div>
+      <ul class="od-q">
+        {m.quality.map((q, i) => (
+          <li>
+            <span class={`od-q-ico od-q-ico--${i}`}><Icon name={qIcons[i]} size={20} /></span>
+            <div><h3>{q.title}</h3><p>{q.text}</p></div>
+          </li>
+        ))}
+      </ul>
     </div>
 
-    <ul class="od-q">
-      {m.quality.map((q, i) => (
-        <li>
-          <span class={`od-q-ico od-q-ico--${i}`}><Icon name={qIcons[i]} size={22} /></span>
-          <h3 class="h3">{q.title}</h3>
-          <p>{q.text}</p>
-        </li>
-      ))}
-    </ul>
-
-    <div class="clients">
-      <p class="clients-title">{m.clients}</p>
-      <ul class="clients-list">
-        {Array.from({ length: 6 }, () => <li><R t={m.clientPh} /></li>)}
-      </ul>
+    <div class="od-cta">
+      <p><b>{c.title}</b> <R t={c.text} vars={vars} /></p>
+      <a class="btn btn--light" href={`${path(lang, '/contact/')}?need=snapshot`}>{c.primary}<Icon name="arrow-right" size={18} /></a>
     </div>
   </div>
 </section>
 
 <style>
-  .od-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px 64px; align-items: end; margin-bottom: clamp(32px, 4vw, 48px); }
+  .od-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px 64px; align-items: center; margin-bottom: clamp(24px, 3vw, 36px); }
   .od-head .h2 { max-width: 18ch; }
   .od-head .lead { margin-top: 18px; }
   .od-stat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; align-items: center; padding: 20px 24px; border-radius: var(--r-lg); background: var(--turq-tint); border: 1px solid color-mix(in srgb, var(--turq) 30%, transparent); }
-  .od-stat b { font-size: clamp(64px, 7vw, 96px); line-height: 0.9; font-weight: 700; font-stretch: 112%; color: var(--turq-deep); letter-spacing: -0.03em; }
+  .od-stat b { font-size: clamp(56px, 5.6vw, 80px); line-height: 0.9; font-weight: 700; font-stretch: 112%; color: var(--turq-deep); letter-spacing: -0.03em; }
   .od-stat span { font-size: 17px; font-weight: 560; color: var(--ink); line-height: 1.4; }
 
-  .od-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 16px; align-items: start; }
+  .od { --band: clamp(56px, 6vw, 88px); }
+  .od-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: stretch; }
   .od-m { position: relative; display: grid; gap: 8px; align-content: start; padding: 0 clamp(20px, 2.4vw, 28px) clamp(22px, 2.4vw, 28px); border-radius: var(--r-lg); overflow: hidden; }
   .od-m--turq { background: var(--turq-tint); --tone: var(--turq-deep); }
   .od-m--lapis { background: var(--lapis-tint); --tone: var(--lapis); }
@@ -90,34 +85,31 @@ const qIcons = ['grid', 'layers', 'badge'] as const;
   .od-m .ticks { font-size: 15.5px; gap: 8px; }
   .od-m .ticks li::before { background: var(--tone); }
 
-  .od-more { padding: 22px 0 0 clamp(4px, 1vw, 12px); }
-  .od-more-t { font-size: 15px; font-weight: 640; color: var(--ink-2); margin-bottom: 12px; }
-  .od-more ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-  .od-more li { padding: 5px 12px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 14px; color: var(--ink-2); background: #fff; }
-
-  .od-q { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(24px, 4vw, 56px); margin-top: clamp(40px, 5vw, 64px); padding-top: clamp(28px, 3vw, 36px); border-top: 2px solid var(--ink); }
-  .od-q li { display: grid; gap: 10px; align-content: start; }
-  .od-q-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; margin-bottom: 4px; }
+  .od-q { list-style: none; display: grid; gap: 18px; align-content: center; padding: 22px clamp(20px, 2.4vw, 28px); border: 1px solid var(--rule); border-radius: var(--r-lg); }
+  .od-q li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .od-q h3 { font-size: 17px; font-weight: 660; font-stretch: 106%; margin-bottom: 4px; }
+  .od-q p { color: var(--ink-2); font-size: 14.5px; line-height: 1.45; }
+  .od-q-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
   .od-q-ico--0 { background: var(--turq-tint); color: var(--turq-deep); }
   .od-q-ico--1 { background: var(--lapis-tint); color: var(--lapis); }
   .od-q-ico--2 { background: #fdf0d5; color: #8a5600; }
-  .od-q p { color: var(--ink-2); font-size: 16px; max-width: 42ch; }
 
-  .clients { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 32px; align-items: center; margin-top: clamp(40px, 5vw, 64px); padding-top: clamp(24px, 3vw, 32px); border-top: 1px solid var(--rule); }
-  .clients-title { font-size: 15px; font-weight: 600; color: var(--ink-2); max-width: 14ch; }
-  .clients-list { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-  .clients-list li { display: grid; place-items: center; min-height: 64px; padding: 8px; border: 1.5px dashed var(--rule-2); border-radius: var(--r); font-size: 13.5px; color: var(--ink-3); text-align: center; }
+  .od-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; }
+  .od-more-t { font-size: 14.5px; font-weight: 640; color: var(--ink-2); }
+  .od-more ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  .od-more li { padding: 4px 11px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 13.5px; color: var(--ink-2); background: #fff; }
+
+  .od-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: clamp(32px, 4vw, 48px); padding: clamp(22px, 2.6vw, 30px) clamp(22px, 3vw, 36px); border-radius: var(--r-lg); background: var(--night); color: var(--night-ink-2); }
+  .od-cta p { max-width: 70ch; font-size: 16.5px; }
+  .od-cta b { display: block; margin-bottom: 6px; line-height: 1.2; font-size: clamp(20px, 1.8vw, 25px); font-weight: 700; font-stretch: 112%; letter-spacing: -0.015em; color: #fff; }
+  .od-cta :global(.ph) { color: var(--ink); }
 
   @media (max-width: 1000px) {
     .od-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .od-more { grid-column: 1 / -1; padding: 8px 0 0; }
+    .od-q { grid-column: 1 / -1; }
   }
   @media (max-width: 860px) {
     .od-head { grid-template-columns: minmax(0, 1fr); }
-    .od-q { grid-template-columns: minmax(0, 1fr); }
-    .clients { grid-template-columns: minmax(0, 1fr); }
-    .clients-title { max-width: none; }
-    .clients-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) { .od-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
