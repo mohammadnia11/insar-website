@@ -4,7 +4,10 @@
  * and the landslide sink while the years play. Plain canvas 2D with a perspective camera,
  * painted far to near; drag to turn it.
  */
-import { rng, gauss, smooth, rampColor, hillH, land, bowlW, slideW, tunnelW, BOWL, UPLIFT, TUN } from './explorer';
+import { rng, gauss, smooth, rampColor, hillH, land, bowlW, slideW, tunnelW, BOWL, UPLIFT, TUN, riverY, railY, roadY, BRIDGE_X, cityD } from './explorer';
+
+/** a building: rotated footprint (centre, half sizes, angle) and height, km */
+type Bld = { x: number; y: number; hw: number; hd: number; c: number; s: number; h: number; k: [number, number][] };
 
 const TAU = Math.PI * 2;
 const SPAN = 10.92; // 2016.0 to 2026.92
@@ -30,6 +33,8 @@ export class Terrain3D {
   n = 0;
   x!: Float32Array; y!: Float32Array; h!: Float32Array;
   v!: Float32Array; sa!: Float32Array; sp!: Float32Array; tun!: Float32Array; acc!: Float32Array;
+  roof!: Float32Array; owner!: Int16Array;
+  blds: Bld[] = [];
   t = SPAN;
   yaw = -0.34; elev = 0.58; dragYaw = 0; dragElev = 0;
   clock = 0;
@@ -55,7 +60,7 @@ export class Terrain3D {
   }
 
   generate() {
-    const target = Math.round(Math.max(3200, Math.min(10000, (this.W * this.H) / 95)));
+    const target = Math.round(Math.max(3200, Math.min(10000, (this.W * this.H) / 120)));
     const r = rng(42);
     const prob = [0, 0.82, 0.05, 0.03, 0.05, 0.3, 0.34, 1, 1, 0.75];
     const a = { x: [] as number[], y: [] as number[], h: [] as number[], v: [] as number[], sa: [] as number[], sp: [] as number[], tun: [] as number[], acc: [] as number[] };
@@ -81,6 +86,47 @@ export class Terrain3D {
     this.x = Float32Array.from(a.x); this.y = Float32Array.from(a.y); this.h = Float32Array.from(a.h);
     this.v = Float32Array.from(a.v); this.sa = Float32Array.from(a.sa); this.sp = Float32Array.from(a.sp);
     this.tun = Float32Array.from(a.tun); this.acc = Float32Array.from(a.acc);
+    this.makeBuildings();
+  }
+
+  /** City blocks get buildings, taller towards the centre; points that fall on a roof sit on it. */
+  makeBuildings() {
+    const r = rng(7);
+    const blds: Bld[] = [];
+    for (const old of [false, true]) {
+      const th = old ? 0.5 : -0.21, c = Math.cos(th), s = Math.sin(th);
+      const bs = old ? 0.17 : 0.24;
+      for (let iu = -24; iu <= 24; iu++) for (let iv = -24; iv <= 24; iv++) {
+        const u = (iu + 0.5) * bs, v = (iv + 0.5) * bs;
+        const x = u * c + v * s, y = -u * s + v * c; // inverse of the grid rotation
+        if (Math.abs(x) > XR - 0.25 || Math.abs(y) > YR - 0.25) continue;
+        const inOld = Math.hypot(x + 1.05, y - 0.05) < 0.85;
+        if (inOld !== old) continue;
+        const cd = cityD(x, y);
+        if (cd > 0.9 || Math.abs(y - riverY(x)) < 0.22 || Math.abs(y - railY(x)) < 0.12 || hillH(x, y) > 0.2) continue;
+        if (Math.abs(y - roadY(x)) < 0.1 && x > 1.2) continue;
+        if (r() > (old ? 0.5 : 0.42) * (1.15 - cd * 0.5)) continue;
+        const core = Math.max(0, 1 - cd / 0.75);
+        const tall = r() < 0.12 * core;
+        const h = old ? 0.05 + 0.05 * r() : tall ? 0.22 + 0.24 * r() : 0.05 + 0.1 * r() + 0.08 * core;
+        const hw = bs * (0.26 + 0.12 * r()), hd = bs * (tall ? 0.26 + 0.06 * r() : 0.24 + 0.14 * r());
+        const k: [number, number][] = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, b]) => [x + a * c + b * s, y - a * s + b * c]);
+        blds.push({ x, y, hw, hd, c, s, h, k });
+      }
+    }
+    this.blds = blds;
+    const n = this.n;
+    this.roof = new Float32Array(n);
+    this.owner = new Int16Array(n).fill(-1);
+    for (let i = 0; i < n; i++) {
+      const px = this.x[i], py = this.y[i];
+      for (let b = 0; b < blds.length; b++) {
+        const B = blds[b], dx = px - B.x, dy = py - B.y;
+        if (Math.abs(dx) > 0.3 || Math.abs(dy) > 0.3) continue;
+        const u = dx * B.c - dy * B.s, v = dx * B.s + dy * B.c;
+        if (Math.abs(u) < B.hw && Math.abs(v) < B.hd) { this.roof[i] = B.h; this.owner[i] = b; break; }
+      }
+    }
   }
 
   disp(i: number, t: number) {
@@ -148,6 +194,54 @@ export class Terrain3D {
       ctx.stroke();
     }
 
+    // ground: a faint fill over the whole top so the surface reads as solid
+    ctx.beginPath();
+    const ring: [number, number][] = [];
+    for (let i = 0; i <= 40; i++) ring.push([-XR + (2 * XR * i) / 40, -YR]);
+    for (let i = 1; i <= 28; i++) ring.push([XR, -YR + (2 * YR * i) / 28]);
+    for (let i = 1; i <= 40; i++) ring.push([XR - (2 * XR * i) / 40, YR]);
+    for (let i = 1; i < 28; i++) ring.push([-XR, YR - (2 * YR * i) / 28]);
+    ring.forEach(([x, y], i) => { const p = P(x, y, top(x, y)); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(28,40,64,0.42)';
+    ctx.fill();
+
+    // a line that lies on the ground, sampled along x
+    const along = (f: (x: number) => number, x0: number, x1: number, off = 0) => {
+      const k = Math.ceil((x1 - x0) / 0.08), out: [number, number][] = [];
+      for (let i = 0; i <= k; i++) {
+        const x = x0 + ((x1 - x0) * i) / k, y = f(x) + off;
+        if (Math.abs(y) > YR) continue;
+        const p = P(x, y, top(x, y));
+        out.push([p[0], p[1]]);
+      }
+      return out;
+    };
+    const stroke = (pts: [number, number][], style: string, w: number, dash: number[] = []) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.setLineDash(dash);
+      ctx.strokeStyle = style;
+      ctx.lineWidth = w;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    const lw = Math.max(1, this.S / 90);
+    // river
+    const bankA = along(riverY, -XR, XR, -0.07), bankB = along(riverY, -XR, XR, 0.07).reverse();
+    ctx.beginPath();
+    [...bankA, ...bankB].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56,104,170,0.38)';
+    ctx.fill();
+    stroke(bankA, 'rgba(140,180,230,0.3)', 1);
+    stroke(bankB, 'rgba(140,180,230,0.3)', 1);
+    // bridge, highway through the bowl, railway
+    const by = riverY(BRIDGE_X);
+    stroke([P(BRIDGE_X, by - 0.16, top(BRIDGE_X, by - 0.16) + 0.012), P(BRIDGE_X, by + 0.16, top(BRIDGE_X, by + 0.16) + 0.012)].map((p) => [p[0], p[1]] as [number, number]), 'rgba(225,232,245,0.7)', lw * 2.2);
+    stroke(along(roadY, -0.3, XR), 'rgba(225,232,245,0.42)', lw * 2.4);
+    stroke(along(railY, -XR, XR), 'rgba(225,232,245,0.36)', lw * 1.6, [lw * 5, lw * 3]);
+
     // surface: a fine grid that bends with the ground
     ctx.beginPath();
     const step = 0.4, ds = 0.15;
@@ -175,23 +269,40 @@ export class Terrain3D {
     const dz = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const d = this.disp(i, t);
-      const p = P(this.x[i], this.y[i], this.h[i] + d * EX);
+      const p = P(this.x[i], this.y[i], this.h[i] + d * EX + this.roof[i]);
       px[i] = p[0]; py[i] = p[1]; dz[i] = p[2]; pr[i] = p[3];
       if (p[2] < dmin) dmin = p[2];
       if (p[2] > dmax) dmax = p[2];
       bin[i] = Math.max(0, Math.min(BINS - 1, Math.round(((d - LO) / (HI - LO)) * (BINS - 1))));
     }
     const span = dmax - dmin || 1;
+    const slabOf = (d: number) => Math.max(0, Math.min(SL - 1, Math.floor(((dmax - d) / span) * SL)));
+    // buildings: each corner stands on the ground, so a building in the bowl sinks and tilts with it
+    const B = this.blds;
+    const bSlab = new Uint8Array(B.length);
+    const bByS: number[][] = Array.from({ length: SL }, () => []);
+    const bGeo: { base: [number, number, number, number][]; roof: [number, number, number, number][] }[] = [];
+    for (let b = 0; b < B.length; b++) {
+      const k = B[b].k;
+      const base = k.map(([x, y]) => P(x, y, top(x, y)));
+      const roof = k.map(([x, y]) => P(x, y, top(x, y) + B[b].h));
+      bGeo.push({ base, roof });
+      const c = P(B[b].x, B[b].y, top(B[b].x, B[b].y) + B[b].h * 0.5);
+      bSlab[b] = slabOf(c[2]);
+      bByS[bSlab[b]].push(b);
+    }
     const lists: number[][][] = Array.from({ length: SL }, () => Array.from({ length: BINS }, () => []));
+    const roofs: number[][][] = Array.from({ length: SL }, () => Array.from({ length: BINS }, () => []));
     for (let i = 0; i < n; i++) {
-      slab[i] = Math.max(0, Math.min(SL - 1, Math.floor(((dmax - dz[i]) / span) * SL)));
+      const o = this.owner[i];
+      if (o >= 0) { roofs[bSlab[o]][bin[i]].push(i); continue; }
+      slab[i] = slabOf(dz[i]);
       lists[slab[i]][bin[i]].push(i);
     }
     const base = Math.max(1.2, Math.min(2.3, this.S / 52));
-    for (let s = 0; s < SL; s++) {
-      ctx.globalAlpha = 0.45 + 0.55 * (s / (SL - 1));
+    const dots = (L: number[][]) => {
       for (let b = 0; b < BINS; b++) {
-        const list = lists[s][b];
+        const list = L[b];
         if (!list.length) continue;
         ctx.fillStyle = rampColor(b / (BINS - 1));
         ctx.beginPath();
@@ -202,6 +313,37 @@ export class Terrain3D {
         }
         ctx.fill();
       }
+    };
+    const quad = (q: [number, number, number, number][], fill: string) => {
+      ctx.beginPath();
+      q.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.stroke();
+    };
+    ctx.lineJoin = 'round';
+    for (let s = 0; s < SL; s++) {
+      const a = 0.45 + 0.55 * (s / (SL - 1));
+      ctx.globalAlpha = a;
+      dots(lists[s]);
+      ctx.globalAlpha = 0.8 + 0.2 * (s / (SL - 1));
+      ctx.strokeStyle = 'rgba(214,224,244,0.55)';
+      ctx.lineWidth = 0.8;
+      for (const b of bByS[s]) {
+        const { base: bs, roof: rf } = bGeo[b], k = B[b].k;
+        for (let e = 0; e < 4; e++) {
+          const f = (e + 1) % 4;
+          const ex = k[f][0] - k[e][0], ey = k[f][1] - k[e][1];
+          const nx = ey, ny = -ex; // outward for this corner order
+          if (nx * syw + ny * cyw <= 0) continue;
+          const lit = (nx * -0.55 + ny * 0.84) / Math.hypot(nx, ny);
+          quad([bs[e], bs[f], rf[f], rf[e]], lit > 0 ? '#56678e' : '#323e5e');
+        }
+        quad(rf, '#8494b8');
+      }
+      ctx.globalAlpha = a;
+      dots(roofs[s]);
     }
     ctx.globalAlpha = 1;
   }

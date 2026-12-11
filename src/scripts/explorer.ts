@@ -80,11 +80,11 @@ export function rampColor(t: number) {
 export const rampCss = () => `linear-gradient(90deg, ${RAMP.map(([t, c]) => `rgb(${c.join(',')}) ${t * 100}%`).join(', ')})`;
 
 /* ------------------------------------------------------------------ the invented city (km) */
-const riverY = (x: number) => 2.15 + 0.45 * Math.sin(0.55 * x + 0.8) + 0.18 * Math.sin(1.7 * x + 0.3);
-const railY = (x: number) => -2.75 + 0.12 * x + 0.05 * Math.sin(1.3 * x);
-const roadY = (x: number) => 0.42 + 0.06 * x;
-const BRIDGE_X = 0.9;
-const cityD = (x: number, y: number) => {
+export const riverY = (x: number) => 2.15 + 0.45 * Math.sin(0.55 * x + 0.8) + 0.18 * Math.sin(1.7 * x + 0.3);
+export const railY = (x: number) => -2.75 + 0.12 * x + 0.05 * Math.sin(1.3 * x);
+export const roadY = (x: number) => 0.42 + 0.06 * x;
+export const BRIDGE_X = 0.9;
+export const cityD = (x: number, y: number) => {
   const dx = (x + 0.6) / 3.4, dy = (y + 0.2) / 2.5;
   return Math.sqrt(dx * dx + dy * dy) + 0.24 * (fbm(x * 0.9 + 11, y * 0.9 + 3, 3) - 0.5);
 };
