@@ -1,0 +1,42 @@
+---
+import Icon from '../ui/Icon.astro';
+import { getDict, plain, type Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const q = t.faq;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: q.items.map((it) => ({ '@type': 'Question', name: plain(it.q), acceptedAnswer: { '@type': 'Answer', text: plain(it.a) } })),
+};
+---
+<section class="band band--rule faq" aria-labelledby="faq-title">
+  <div class="wrap faq-in">
+    <h2 id="faq-title" class="h2">{q.title}</h2>
+    <div class="faq-list">
+      {q.items.map((it, i) => (
+        <details open={i === 0}>
+          <summary><span>{it.q}</span><Icon name="chevron-down" size={22} /></summary>
+          <p>{it.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+</section>
+
+<style>
+  .faq-in { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 32px clamp(32px, 6vw, 96px); align-items: start; }
+  .faq-in .h2 { position: sticky; top: 100px; max-width: 14ch; }
+  .faq-list { border-top: 1px solid var(--rule); }
+  details { border-bottom: 1px solid var(--rule); }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 0; cursor: pointer; list-style: none; font-size: 19px; font-weight: 620; font-stretch: 104%; line-height: 1.35; }
+  summary::-webkit-details-marker { display: none; }
+  summary :global(.ico) { flex: none; color: var(--lapis); transition: transform 0.3s var(--ease); }
+  details[open] summary :global(.ico) { transform: rotate(180deg); }
+  summary:hover span { color: var(--lapis); }
+  details p { padding: 0 0 24px; color: var(--ink-2); max-width: 66ch; }
+  @media (max-width: 860px) { .faq-in { grid-template-columns: minmax(0, 1fr); } .faq-in .h2 { position: static; } }
+</style>

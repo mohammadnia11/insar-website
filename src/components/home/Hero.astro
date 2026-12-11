@@ -1,0 +1,255 @@
+---
+import Icon from '../ui/Icon.astro';
+import { getDict, path, type Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const e = t.explorer;
+const i18n = {
+  stories: e.stories, point: e.point, coherence: e.coherence, mmyr: e.mmyr, mm: e.mm, trend: e.trend,
+  velocity: e.velocity, displacement: e.displacement, legendVel: e.legendVel, legendDisp: e.legendDisp, play: e.play, pause: e.pause,
+};
+const apps = Object.entries(t.estimator.apps);
+const fa = lang === 'fa';
+const n = (v: number) => (fa ? new Intl.NumberFormat('fa-IR', { signDisplay: 'exceptZero' }).format(v) : new Intl.NumberFormat('en-GB', { signDisplay: 'exceptZero' }).format(v).replace('-', '−'));
+const velTicks = [-40, -20, 0, 20].map(n);
+const dispTicks = [-200, -100, 0, 50].map(n);
+---
+<section class="hero plate" data-explorer data-lang={lang} data-i18n={JSON.stringify(i18n)} aria-labelledby="hero-title">
+  <div class="hero-map">
+    <canvas class="cv" data-base aria-hidden="true"></canvas>
+    <canvas class="cv" data-pts role="img" aria-label={`${e.title}. ${e.area}. ${e.hint}`}></canvas>
+    <div class="ring" data-ring hidden></div>
+    <div class="scrim" aria-hidden="true"></div>
+  </div>
+
+  <div class="hero-copy wrap">
+    <div class="hero-text">
+      <h1 id="hero-title" class="h1">{t.hero.title}</h1>
+      <p class="lead">{t.hero.lead}</p>
+      <form class="scope" action={path(lang, '/contact/')} method="get" data-scope>
+        <p class="scope-title" id="scope-title">{t.hero.formTitle}</p>
+        <div class="scope-row" role="group" aria-labelledby="scope-title">
+          <label class="sr" for="scope-app">{t.estimator.app}</label>
+          <select class="select" id="scope-app" name="app">
+            {apps.map(([k, v]) => <option value={k} selected={k === 'infra'}>{v}</option>)}
+          </select>
+          <label class="sr" for="scope-area">{t.hero.areaLabel}</label>
+          <div class="unit">
+            <input class="input" id="scope-area" name="area" type="number" inputmode="decimal" min="0.1" step="any" value="50" />
+            <span>{fa ? 'کیلومتر مربع' : 'km²'}</span>
+          </div>
+          <button class="btn btn--light" type="submit">{t.hero.submit}<Icon name="arrow-right" size={18} /></button>
+        </div>
+        <p class="scope-note">{t.hero.note} <a href="#how">{t.hero.secondary}</a></p>
+      </form>
+    </div>
+  </div>
+
+  <aside class="card" data-card aria-live="polite" aria-label={e.title}>
+    <p class="card-story" data-c-story></p>
+    <div class="card-head">
+      <span class="card-id mono" data-c-id>PS-000000</span>
+      <span class="card-coh">{e.coherence} <b class="mono" data-c-coh>0.00</b></span>
+    </div>
+    <p class="card-vel"><i data-c-swatch></i><b class="num" data-c-vel>0.0</b> <span>{e.mmyr}</span></p>
+    <svg class="card-chart" data-c-chart aria-hidden="true"></svg>
+    <p class="card-hint">{e.hint}</p>
+  </aside>
+
+  <div class="collar">
+    <div class="collar-in wrap">
+      <div class="collar-meta">
+        <svg class="north" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l5 16-5-3-5 3z" fill="currentColor" /><text x="12" y="23" text-anchor="middle">N</text></svg>
+        <div>
+          <p class="collar-area">{e.area}</p>
+          <p class="collar-sensor">{e.sensor}</p>
+        </div>
+        <div class="scale" aria-hidden="true"><i data-scale></i><span>{fa ? '۱ کیلومتر' : '1 km'}</span></div>
+      </div>
+      <div class="legend">
+        <p class="legend-title" data-legend-title>{e.legendVel}</p>
+        <div class="legend-bar" data-legend-bar></div>
+        <div class="legend-ticks" data-ticks-vel>{velTicks.map((v) => <span>{v}</span>)}</div>
+        <div class="legend-ticks" data-ticks-disp hidden>{dispTicks.map((v) => <span>{v}</span>)}</div>
+      </div>
+      <div class="ctrl">
+        <div class="seg seg--dark" role="radiogroup" aria-label={e.title}>
+          <label><input type="radio" name="gm-mode" value="vel" checked data-mode /><span>{e.velocity}</span></label>
+          <label><input type="radio" name="gm-mode" value="disp" data-mode /><span>{e.displacement}</span></label>
+        </div>
+        <button class="play" type="button" data-play aria-pressed="false">
+          <Icon name="play" size={16} class="i-play" /><Icon name="pause" size={16} class="i-pause" />
+          <span data-play-label>{e.play}</span>
+        </button>
+        <label class="yr">
+          <span class="sr">{e.year}</span>
+          <input class="range range--dark" type="range" min="0" max="10.92" step="0.01" value="10.92" data-time />
+          <output class="mono" data-year>2026</output>
+        </label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { Explorer, rampCss } from '../../scripts/explorer';
+  {
+    const root = document.querySelector<HTMLElement>('[data-explorer]');
+    if (root) {
+      const ex = new Explorer(root);
+      const bar = root.querySelector<HTMLElement>('[data-legend-bar]');
+      if (bar) bar.style.background = rampCss();
+      const lang = root.dataset.lang || 'en';
+      const yfmt = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-GB', { useGrouping: false, maximumFractionDigits: 0 });
+      const yearOut = root.querySelector<HTMLOutputElement>('[data-year]')!;
+      const timeIn = root.querySelector<HTMLInputElement>('[data-time]')!;
+      const playBtn = root.querySelector<HTMLButtonElement>('[data-play]')!;
+      const playLabel = root.querySelector<HTMLElement>('[data-play-label]')!;
+      const title = root.querySelector<HTMLElement>('[data-legend-title]')!;
+      const tv = root.querySelector<HTMLElement>('[data-ticks-vel]')!;
+      const td = root.querySelector<HTMLElement>('[data-ticks-disp]')!;
+      const modes = root.querySelectorAll<HTMLInputElement>('[data-mode]');
+      const scale = root.querySelector<HTMLElement>('[data-scale]');
+      const setP = () => timeIn.style.setProperty('--p', `${(+timeIn.value / 10.92) * 100}%`);
+      ex.onTime = (t) => { timeIn.value = String(t); setP(); yearOut.textContent = yfmt.format(Math.floor(2016 + t)); };
+      ex.onMode = (m) => {
+        modes.forEach((r) => (r.checked = r.value === m));
+        title.textContent = m === 'vel' ? ex.t.legendVel : ex.t.legendDisp;
+        tv.hidden = m !== 'vel'; td.hidden = m === 'vel';
+        root.classList.toggle('is-disp', m === 'disp');
+      };
+      ex.onPlay = (p) => {
+        playBtn.setAttribute('aria-pressed', String(p));
+        playLabel.textContent = p ? ex.t.pause : ex.t.play;
+      };
+      modes.forEach((r) => r.addEventListener('change', () => ex.setMode(r.value as 'vel' | 'disp')));
+      timeIn.addEventListener('input', () => { ex.playing = false; ex.onPlay?.(false); ex.setTime(+timeIn.value); });
+      playBtn.addEventListener('click', () => ex.play());
+      setP();
+      yearOut.textContent = yfmt.format(2026);
+      const start = () => {
+        ex.start();
+        if (scale) scale.style.width = `${Math.round(ex.s)}px`;
+        new ResizeObserver(() => { if (scale) scale.style.width = `${Math.round(ex.s)}px`; }).observe(root);
+      };
+      if (document.fonts?.ready) document.fonts.ready.then(start); else start();
+    }
+
+    // Hero scope form: hand the values to the estimator on this page, or go to the contact page
+    const form = document.querySelector<HTMLFormElement>('[data-scope]');
+    form?.addEventListener('submit', (ev) => {
+      const target = document.getElementById('estimate');
+      if (!target) return;
+      ev.preventDefault();
+      const fd = new FormData(form);
+      window.dispatchEvent(new CustomEvent('sarv:scope', { detail: { app: fd.get('app'), area: fd.get('area') } }));
+      target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+  }
+</script>
+
+<style>
+  .hero { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: min(calc(100svh - 68px), 900px); background: var(--night); color: var(--night-ink); overflow: hidden; isolation: isolate; }
+  .hero-map { position: absolute; inset: 0; z-index: -1; }
+  .cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cv[data-base] { opacity: 0; transition: opacity 1.2s var(--ease); }
+  :global(.ready) .cv[data-base] { opacity: 1; }
+  .cv[data-pts] { cursor: crosshair; touch-action: pan-y; }
+  .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(10 16 28 / 0.97) 0%, rgb(10 16 28 / 0.92) 28%, rgb(10 16 28 / 0.55) 44%, rgb(10 16 28 / 0) 60%); }
+  :global([dir='rtl']) .scrim { background: linear-gradient(270deg, rgb(10 16 28 / 0.97) 0%, rgb(10 16 28 / 0.92) 28%, rgb(10 16 28 / 0.55) 44%, rgb(10 16 28 / 0) 60%); }
+  .ring { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 3px rgb(10 16 28 / 0.55); pointer-events: none; transition: transform 0.45s var(--ease); }
+  .ring::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.5); }
+
+  .hero-copy { display: flex; align-items: center; padding-block: clamp(48px, 7vh, 96px) 32px; pointer-events: none; }
+  .hero-text { width: min(100%, 620px); pointer-events: auto; }
+  .hero-text .h1 { color: #fff; }
+  .hero-text .lead { margin-top: 22px; color: #c3cbdb; max-width: 54ch; }
+
+  .scope { margin-top: 34px; padding: 18px; border-radius: var(--r-lg); background: rgb(17 26 44 / 0.86); border: 1px solid var(--night-rule); backdrop-filter: blur(6px); }
+  .scope-title { font-weight: 620; margin-bottom: 12px; color: #fff; }
+  .scope-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 10px; }
+  .scope .select, .scope .input { background-color: #0d1525; color: #fff; border-color: #34405c; }
+  .scope .select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23edf1f8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); }
+  .scope .select option { color: var(--ink); background: #fff; }
+  .scope .unit > span { color: var(--night-ink-2); }
+  .scope .input:focus, .scope .select:focus { border-color: var(--lapis-light); box-shadow: 0 0 0 3px rgb(76 116 232 / 0.35); }
+  .scope-note { margin-top: 12px; font-size: 14.5px; color: var(--night-ink-2); }
+  .scope-note a { color: #fff; margin-inline-start: 6px; }
+
+  .card { position: absolute; inset-inline-end: max(var(--gut), calc((100vw - var(--wrap)) / 2)); bottom: 108px; width: 330px; padding: 16px 16px 12px; border-radius: var(--r-lg); background: rgb(10 16 28 / 0.9); border: 1px solid var(--night-rule); box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.6); backdrop-filter: blur(6px); }
+  .card-story { font-weight: 620; color: #fff; margin-bottom: 8px; line-height: 1.35; }
+  .card-head { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--night-ink-2); }
+  .card-coh b { color: var(--night-ink); font-weight: 500; }
+  .card-vel { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-size: 15px; color: var(--night-ink-2); }
+  .card-vel i { width: 12px; height: 12px; border-radius: 50%; align-self: center; flex: none; }
+  .card-vel b { font-size: 26px; font-weight: 640; font-stretch: 108%; color: #fff; letter-spacing: -0.01em; direction: ltr; unicode-bidi: isolate; }
+  .card-chart { width: 100%; height: 128px; margin-top: 6px; direction: ltr; }
+  .card-chart :global(text) { font: 12px/1 var(--font); fill: var(--night-ink-2); }
+  .card-chart :global(.gl) { stroke: #253049; stroke-width: 1; }
+  .card-chart :global(.gl.z) { stroke: #46526e; }
+  .card-chart :global(.tr) { stroke: #fff; stroke-width: 1.4; stroke-dasharray: 4 3; opacity: 0.8; }
+  .card-chart :global(.fut) { fill: #3a4560; }
+  .card-chart :global(.cur) { stroke: var(--saffron); stroke-width: 1.5; }
+  .card-hint { font-size: 13px; color: var(--night-ink-2); margin-top: 4px; }
+
+  .collar { position: relative; background: rgb(10 16 28 / 0.88); border-top: 1px solid var(--night-rule); backdrop-filter: blur(6px); }
+  .collar-in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; gap: 16px 36px; align-items: center; padding-block: 14px; }
+  .collar-meta { display: flex; align-items: center; gap: 14px; font-size: 13.5px; color: var(--night-ink-2); }
+  .collar-area { color: var(--night-ink); font-weight: 560; }
+  .north { width: 24px; height: 24px; flex: none; color: var(--night-ink); }
+  .north text { font: 600 6px var(--font); fill: var(--night-ink); }
+  .scale { display: grid; gap: 4px; justify-items: start; font-size: 13px; margin-inline-start: auto; }
+  .scale i { display: block; height: 6px; width: 80px; border: 1.5px solid var(--night-ink); border-top: 0; }
+  .legend-title { font-size: 13.5px; color: var(--night-ink); margin-bottom: 6px; }
+  .legend-bar { height: 10px; border-radius: 2px; direction: ltr; }
+  .legend-ticks { display: flex; justify-content: space-between; font-size: 13px; color: var(--night-ink-2); margin-top: 4px; direction: ltr; }
+  .legend-ticks span:nth-child(3) { margin-inline-start: auto; }
+  .legend-ticks span:nth-child(2) { margin-inline-start: auto; }
+  .legend-ticks[hidden] { display: none; }
+  .legend-ticks span:nth-child(4) { margin-inline-start: auto; }
+  .ctrl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+  .seg--dark { background: #0d1525; border-color: var(--night-rule); }
+  .seg--dark span { color: var(--night-ink-2); padding: 7px 12px; font-size: 14px; }
+  .seg--dark input:checked + span { background: #22304f; color: #fff; box-shadow: none; }
+  .play { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: var(--r); border: 1px solid #3a4766; background: transparent; color: #fff; font-size: 14px; font-weight: 560; cursor: pointer; white-space: nowrap; }
+  .play:hover { background: #18223a; }
+  .play :global(.i-pause) { display: none; }
+  .play[aria-pressed='true'] :global(.i-pause) { display: block; }
+  .play[aria-pressed='true'] :global(.i-play) { display: none; }
+  .yr { display: flex; align-items: center; gap: 10px; width: 190px; }
+  .yr output { color: #fff; min-width: 3.5em; }
+  .range--dark::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--saffron) var(--p, 100%), #2a3550 var(--p, 100%)); }
+  :global([dir='rtl']) .range--dark::-webkit-slider-runnable-track { background: linear-gradient(to left, var(--saffron) var(--p, 100%), #2a3550 var(--p, 100%)); }
+  .range--dark::-webkit-slider-thumb { border-color: var(--saffron); background: var(--night); }
+  .range--dark::-moz-range-progress { background: var(--saffron); }
+  .range--dark::-moz-range-track { background: #2a3550; }
+
+  @media (max-width: 1180px) {
+    .collar-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .ctrl { grid-column: 1 / -1; justify-content: flex-start; }
+    .card { bottom: 148px; }
+  }
+  @media (max-width: 899px) {
+    .hero { display: flex; flex-direction: column; min-height: 0; }
+    .hero-copy { order: 1; }
+    .hero-map { order: 2; position: relative; z-index: 0; height: clamp(380px, 92vw, 520px); }
+    .card { order: 3; }
+    .collar { order: 4; }
+    .scrim { display: none; }
+    .hero-copy { padding-block: 40px 28px; }
+    .hero-text { width: 100%; }
+    .scope-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .scope-row .btn { grid-column: 1 / -1; }
+    .card { position: relative; inset: auto; width: auto; margin: -64px 16px 0; z-index: 2; }
+    .collar { margin-top: 16px; }
+    .collar-in { grid-template-columns: minmax(0, 1fr); }
+    .scale { margin-inline-start: auto; }
+  }
+  @media (max-width: 520px) {
+    .scope-row { grid-template-columns: minmax(0, 1fr); }
+    .yr { width: 100%; }
+    .collar-sensor { display: none; }
+  }
+</style>

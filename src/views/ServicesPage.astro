@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Plans from '../components/home/Plans.astro';
+import Process from '../components/home/Process.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import Icon from '../components/ui/Icon.astro';
+import { plates, monitorPlate } from '../lib/plates';
+import { getDict, path, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.services;
+type Id = keyof typeof plates;
+---
+<Base lang={lang} title={pg.title} description={pg.lead} current="services">
+  <PageHead title={pg.h1} lead={pg.lead} visual={monitorPlate(400, 250, 17)} caption={t.common.synthetic}>
+    <div class="pg-actions">
+      <a class="btn btn--light" href={`${path(lang, '/')}#estimate`}>{t.hero.submit}<Icon name="arrow-right" size={18} /></a>
+      <a class="btn btn--ghost" href={path(lang, '/contact/')}>{t.cta.secondary}</a>
+    </div>
+  </PageHead>
+
+  <section class="band svc-list" aria-label={t.services.title}>
+    <div class="wrap">
+      {t.services.items.map((it) => (
+        <article class="svc-item" id={it.id}>
+          <div class="svc-plate" set:html={plates[it.id as Id]()} />
+          <div class="svc-text">
+            <h2 class="h3">{it.title}</h2>
+            <p>{it.text}</p>
+            <ul class="ticks">{it.out.map((o) => <li>{o}</li>)}</ul>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="band band--wash incl" aria-labelledby="incl-title">
+    <div class="wrap incl-in">
+      <div>
+        <h2 id="incl-title" class="h2">{pg.includesTitle}</h2>
+        <ul class="ticks incl-list">{pg.includes.map((x) => <li>{x}</li>)}</ul>
+      </div>
+      <div class="formats">
+        <h3 class="h3">{pg.formatsTitle}</h3>
+        <ul>{pg.formats.map((x) => <li class="chip">{x}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <Plans lang={lang} band="band--rule" />
+  <Process lang={lang} />
+  <FinalCta lang={lang} />
+</Base>
+
+<style>
+  .pg-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .svc-item { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding-block: clamp(28px, 4vw, 48px); border-top: 1px solid var(--rule); }
+  .svc-item:first-child { border-top: 0; padding-top: 0; }
+  .svc-plate { border-radius: var(--r); overflow: hidden; line-height: 0; background: var(--night); }
+  .svc-plate :global(svg) { width: 100%; height: auto; }
+  .svc-text { display: grid; gap: 14px; }
+  .svc-text .h3 { font-size: clamp(24px, 2.4vw, 32px); }
+  .svc-text p { color: var(--ink-2); font-size: 18px; max-width: 56ch; }
+  .incl-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px clamp(32px, 6vw, 96px); align-items: start; }
+  .incl-list { margin-top: 28px; font-size: 18px; }
+  .formats { padding: 28px; border-radius: var(--r-lg); background: #fff; border: 1px solid var(--rule); }
+  .formats ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .formats .chip { font-family: var(--mono); font-stretch: 87.5%; font-size: 13px; }
+  @media (max-width: 860px) { .svc-item, .incl-in { grid-template-columns: minmax(0, 1fr); } }
+</style>

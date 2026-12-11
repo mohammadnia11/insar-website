@@ -1,0 +1,257 @@
+---
+import Icon from '../ui/Icon.astro';
+import { vcol } from '../../lib/plates';
+import { getDict, type Lang } from '../../i18n';
+
+interface Props { lang: Lang; heading?: boolean }
+const { lang, heading = true } = Astro.props;
+const t = getDict(lang);
+const ind = t.industries;
+const f = (n: number) => +n.toFixed(1);
+
+/* A cross-section through one landscape, one sector per stretch. Ground profile is continuous:
+   each sector continues the path from where the previous one ended. */
+const dipW = (x: number) => 240 + 12 * Math.exp(-(((x - 960) / 34) ** 2));
+const seg = {
+  dams: { start: [0, 128], d: 'C30 128 40 150 60 196C75 228 120 232 150 236L162 158H172L205 240H212' },
+  mining: { start: [212, 240], d: 'H226L232 254H244L250 268H262L268 282H280L286 296H316L322 282H334L340 268H352L358 254H368L374 240H382L394 216H406L416 240' },
+  transport: { start: [416, 240], d: 'H424L438 222H492L506 240H512C522 240 526 266 550 266C574 266 578 240 588 240H596L604 222H612L616 240H624' },
+  cities: { start: [624, 240], d: 'H800' },
+  finance: { start: [800, 240], d: 'H890' },
+  water: { start: [890, 240], d: 'C920 240 940 252 960 252C980 252 1000 240 1030 240' },
+  energy: { start: [1030, 240], d: 'H1200' },
+} as const;
+const order = ['dams', 'mining', 'transport', 'cities', 'finance', 'water', 'energy'] as const;
+const soil = `M0 128${order.map((k) => seg[k].d).join('')}V380H0Z`;
+const line = (k: keyof typeof seg) => `M${seg[k].start.join(' ')}${seg[k].d}`;
+
+// measurement points per sector: [x, y, velocity mm/yr]
+const P: Record<string, [number, number, number][]> = {
+  dams: [[18, 129, -2], [34, 136, -4], [163, 158, -6], [170, 158, -8], [180, 182, -5], [188, 202, -3], [196, 222, -1]],
+  mining: [[238, 254, -6], [256, 268, -14], [274, 282, -30], [300, 296, -10], [328, 282, -4], [346, 268, -2], [362, 254, -1], [398, 216, -18], [404, 216, -24]],
+  transport: [[446, 222, -2], [458, 222, -6], [470, 222, -16], [482, 222, -9], [520, 222, -1], [550, 222, 0], [580, 222, -2], [532, 240, 0], [568, 240, -1]],
+  cities: [[643, 180, -3], [675, 150, -10], [706, 196, -26], [734, 130, -14], [769, 170, -4], [650, 240, -2], [690, 240, -18], [720, 240, -20], [760, 240, -5]],
+  finance: [[819, 212, -2], [847, 212, -22], [875, 212, -6], [812, 240, -1], [862, 240, -9]],
+  water: [],
+  energy: [],
+};
+for (let x = 898; x <= 1024; x += 14) P.water.push([x, f(dipW(x)), -38 * Math.exp(-(((x - 960) / 40) ** 2)) - 1]);
+for (let x = 1044; x <= 1196; x += 14) P.energy.push([x, 240, 14 * Math.exp(-(((x - 1115) / 50) ** 2)) - 1]);
+P.government = Object.values(P).flat();
+const dots = (k: string) => P[k].map(([x, y, v]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="${vcol(v)}" stroke="#fff" stroke-width="1.4"/>`).join('');
+
+const crops = Array.from({ length: 17 }, (_, i) => 896 + i * 8).map((x) => `M${x} ${f(dipW(x))}v-7`).join('');
+const icons = { transport: 'train', water: 'droplets', cities: 'building', dams: 'waves', mining: 'pickaxe', energy: 'fuel', finance: 'landmark', government: 'satellite' } as const;
+const first = ind.items[0].id;
+---
+<section class="band band--wash ind" id="industries" aria-labelledby={heading ? 'ind-title' : undefined} data-ind>
+  <div class="wrap">
+    {heading && (
+      <div class="sec-head">
+        <h2 id="ind-title" class="h2">{ind.title}</h2>
+        <p class="lead">{ind.lead}</p>
+      </div>
+    )}
+
+    <div class="ind-tabs" role="tablist" aria-label={ind.title}>
+      {ind.items.map((it) => (
+        <button type="button" role="tab" id={`tab-${it.id}`} aria-controls={`panel-${it.id}`} aria-selected={String(it.id === first)} tabindex={it.id === first ? 0 : -1} data-tab={it.id}>
+          <Icon name={icons[it.id as keyof typeof icons]} size={18} />{it.name}
+        </button>
+      ))}
+    </div>
+
+    <div class="ind-scene" data-active={first}>
+      <svg viewBox="0 0 1200 380" direction="ltr" aria-hidden="true">
+        <path d={soil} fill="#e3e8f0" />
+        <path d="M0 322C200 314 380 330 600 320S1000 312 1200 322M0 356C240 350 420 362 640 352S1020 348 1200 356" fill="none" stroke="#d2d9e5" stroke-width="1.5" />
+
+        <g class="g" data-g="government">
+          <path class="sw" d="M600 46L60 236H1140Z" />
+          <path class="ln" d="M600 46L60 236M600 46L1140 236" stroke-dasharray="3 6" />
+          <g class="ln sat" transform="translate(600 34)">
+            <rect x="-34" y="-6" width="22" height="12" rx="1" class="fl" />
+            <rect x="12" y="-6" width="22" height="12" rx="1" class="fl" />
+            <rect x="-10" y="-9" width="20" height="18" rx="2" fill="#fff" />
+            <path d="M-12 0h-1M12 0h1M-6 9q6 7 12 0" fill="none" />
+          </g>
+          <g class="pts" set:html={dots('government')} />
+        </g>
+
+        <g class="g" data-g="dams">
+          <path class="water" d="M50 168H157L150 236C120 232 75 228 60 196Z" />
+          <path class="ln" d={line('dams')} />
+          <path class="fl solid" d="M150 236L162 158H172L205 240Z" />
+          <path class="ln" d="M150 236L162 158H172L205 240" />
+          <g class="pts" set:html={dots('dams')} />
+        </g>
+
+        <g class="g" data-g="mining">
+          <path class="ln" d={line('mining')} />
+          <path class="fl solid" d="M382 240L394 216H406L416 240Z" />
+          <path class="ln" d="M300 296v-8h12v8M296 288h20" />
+          <g class="pts" set:html={dots('mining')} />
+        </g>
+
+        <g class="g" data-g="transport">
+          <path class="water" d="M512 246C524 250 534 264 550 264C566 264 576 250 588 246Z" />
+          <path class="ln" d={line('transport')} />
+          <path class="fl solid" d="M424 240L438 222H492L506 240Z" />
+          <rect class="fl solid" x="492" y="219" width="112" height="5" />
+          <path class="ln" d="M532 224V262M568 224V262M438 221H604" />
+          <path class="ln" d="M446 220v-10h22v10M471 220v-10h18v10" />
+          <g class="pts" set:html={dots('transport')} />
+        </g>
+
+        <g class="g" data-g="cities">
+          <path class="ln" d={line('cities')} />
+          <path class="fl" d="M630 240V180H656V240ZM660 240V150H690V240ZM694 240V196H716V240ZM720 240V130H748V240ZM752 240V170H786V240Z" />
+          <path class="ln" d="M630 240V180H656V240M660 240V150H690V240M694 240V196H716V240M720 240V130H748V240M752 240V170H786V240" />
+          <path class="ln thin" d="M666 166h18M666 182h18M666 198h18M726 146h16M726 162h16M726 178h16M726 194h16M758 186h22M758 202h22M636 196h14M636 212h14" />
+          <path class="ln dash" d="M624 288H800" />
+          <circle class="ln" cx="706" cy="288" r="15" />
+          <circle class="fl solid" cx="706" cy="288" r="6" />
+          <g class="pts" set:html={dots('cities')} />
+        </g>
+
+        <g class="g" data-g="finance">
+          <path class="ln" d={line('finance')} />
+          <path class="fl" d="M808 240v-18l11-10 11 10v18zM836 240v-18l11-10 11 10v18zM864 240v-18l11-10 11 10v18z" />
+          <path class="ln" d="M808 240v-18l11-10 11 10v18M836 240v-18l11-10 11 10v18M864 240v-18l11-10 11 10v18" />
+          <path class="ln thin crack" d="M846 222l3 5-3 4 3 5" />
+          <g class="pts" set:html={dots('finance')} />
+        </g>
+
+        <g class="g" data-g="water">
+          <path class="water" d="M890 286H1030V308H890Z" />
+          <path class="ln" d={line('water')} />
+          <path class="ln thin" d={crops} />
+          <rect class="fl solid" x="951" y="236" width="18" height="15" rx="2" />
+          <path class="ln" d="M960 252V300" />
+          <g class="pts" set:html={dots('water')} />
+        </g>
+
+        <g class="g" data-g="energy">
+          <path class="res" d="M1040 350C1080 318 1150 318 1194 350Z" />
+          <path class="ln" d={line('energy')} />
+          <path class="ln" d="M1070 240L1080 196L1090 240M1073 226H1087M1076 212H1084M1080 240V330" />
+          <path class="ln" d="M1150 240V226M1144 226H1156M1150 240V330" />
+          <g class="pts" set:html={dots('energy')} />
+        </g>
+      </svg>
+    </div>
+
+    {ind.items.map((it) => (
+      <div class="ind-panel" role="tabpanel" id={`panel-${it.id}`} aria-labelledby={`tab-${it.id}`} hidden={it.id !== first} data-panel={it.id}>
+        <div class="ind-challenge">
+          <h3 class="h3">{it.name}</h3>
+          <p class="ind-label">{ind.labels.challenge}</p>
+          <p class="ind-ch">{it.challenge}</p>
+        </div>
+        <div>
+          <p class="ind-label">{ind.labels.measure}</p>
+          <ul class="ticks">{it.measure.map((m) => <li>{m}</li>)}</ul>
+        </div>
+        <div>
+          <p class="ind-label">{ind.labels.outputs}</p>
+          <ul class="ticks">{it.outputs.map((m) => <li>{m}</li>)}</ul>
+          <p class="ind-cad"><Icon name="clock" size={18} /><span>{ind.labels.cadence}: <b>{it.cadence}</b></span></p>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ind]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const scene = root.querySelector<HTMLElement>('.ind-scene');
+    const select = (id: string, focus = false) => {
+      tabs.forEach((b) => {
+        const on = b.dataset.tab === id;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus();
+      });
+      root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== id));
+      if (scene) scene.dataset.active = id;
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => select(b.dataset.tab!));
+      b.addEventListener('keydown', (e) => {
+        const rtl = document.dir === 'rtl';
+        let j = -1;
+        if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) j = (i + 1) % tabs.length;
+        if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) j = (i - 1 + tabs.length) % tabs.length;
+        if (e.key === 'Home') j = 0;
+        if (e.key === 'End') j = tabs.length - 1;
+        if (j >= 0) { e.preventDefault(); select(tabs[j].dataset.tab!, true); }
+      });
+    });
+    root.querySelectorAll<SVGGElement>('[data-g]').forEach((g) => {
+      g.addEventListener('click', () => select(g.dataset.g!));
+    });
+    const hash = location.hash.replace('#', '');
+    if (tabs.some((b) => b.dataset.tab === hash)) select(hash);
+  });
+</script>
+
+<style>
+  .ind-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .ind-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--rule-2); background: #fff; color: var(--ink-2); font-size: 15px; font-weight: 580; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+  .ind-tabs button:hover { border-color: var(--ink-3); color: var(--ink); }
+  .ind-tabs button[aria-selected='true'] { background: var(--lapis); border-color: var(--lapis); color: #fff; }
+
+  .ind-scene { border-radius: var(--r-lg); background: linear-gradient(#fff, #f7f9fc 62%); border: 1px solid var(--rule); overflow: hidden; }
+  .ind-scene svg { width: 100%; height: auto; }
+  .g { color: #8792a8; opacity: 0.55; cursor: pointer; transition: opacity 0.35s, color 0.35s; }
+  .g .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .g .ln.thin { stroke-width: 1.2; }
+  .g .ln.dash { stroke-dasharray: 6 6; stroke-width: 1.5; }
+  .g .fl { fill: currentColor; fill-opacity: 0.12; }
+  .g .fl.solid { fill-opacity: 0.32; }
+  .g .water { fill: #0fa3a0; fill-opacity: 0.22; }
+  .g .res { fill: #f2a516; fill-opacity: 0.28; }
+  .g .sw { fill: currentColor; fill-opacity: 0; transition: fill-opacity 0.35s; }
+  .g .crack { stroke: var(--pom); }
+  .g .pts { opacity: 0; transition: opacity 0.35s; }
+  .g:hover { opacity: 0.8; }
+  .ind-scene[data-active='government'] [data-g='government'],
+  .ind-scene[data-active='dams'] [data-g='dams'],
+  .ind-scene[data-active='mining'] [data-g='mining'],
+  .ind-scene[data-active='transport'] [data-g='transport'],
+  .ind-scene[data-active='cities'] [data-g='cities'],
+  .ind-scene[data-active='finance'] [data-g='finance'],
+  .ind-scene[data-active='water'] [data-g='water'],
+  .ind-scene[data-active='energy'] [data-g='energy'] { color: var(--lapis); opacity: 1; }
+  .ind-scene[data-active='government'] [data-g='government'] .sw { fill-opacity: 0.06; }
+  .ind-scene[data-active='government'] [data-g='government'] .pts,
+  .ind-scene[data-active='dams'] [data-g='dams'] .pts,
+  .ind-scene[data-active='mining'] [data-g='mining'] .pts,
+  .ind-scene[data-active='transport'] [data-g='transport'] .pts,
+  .ind-scene[data-active='cities'] [data-g='cities'] .pts,
+  .ind-scene[data-active='finance'] [data-g='finance'] .pts,
+  .ind-scene[data-active='water'] [data-g='water'] .pts,
+  .ind-scene[data-active='energy'] [data-g='energy'] .pts { opacity: 1; }
+  .ind-scene[data-active='government'] .g { opacity: 0.9; }
+  .ind-scene[data-active='government'] [data-g]:not([data-g='government']) { color: var(--lapis); }
+
+  .ind-panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 28px clamp(24px, 4vw, 56px); padding: clamp(24px, 3vw, 36px) 4px 0; }
+  .ind-panel[hidden] { display: none; }
+  .ind-panel .h3 { font-size: 24px; margin-bottom: 14px; }
+  .ind-label { font-size: 14px; font-weight: 640; color: var(--lapis); margin-bottom: 10px; }
+  .ind-ch { font-size: 17.5px; color: var(--ink-2); max-width: 46ch; }
+  .ind-panel .ticks { font-size: 16px; color: var(--ink-2); }
+  .ind-cad { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
+  .ind-cad b { color: var(--ink); font-weight: 640; }
+  .ind-cad :global(.ico) { color: var(--lapis); flex: none; }
+
+  @media (max-width: 960px) { .ind-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ind-challenge { grid-column: 1 / -1; } }
+  @media (max-width: 720px) {
+    .ind-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); padding-bottom: 4px; scrollbar-width: none; }
+    .ind-tabs button { flex: none; }
+    .ind-scene { margin-inline: calc(-1 * var(--gut)); border-radius: 0; border-inline: 0; overflow-x: auto; }
+    .ind-scene svg { min-width: 720px; }
+  }
+  @media (max-width: 560px) { .ind-panel { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/ui/Icon.astro';
+import en from '../i18n/en';
+import fa from '../i18n/fa';
+const a = en.pages.notFound;
+const b = fa.pages.notFound;
+---
+<Base lang="en" title={a.title}>
+  <section class="nf plate">
+    <div class="wrap nf-in">
+      <svg class="nf-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="16" fill="none" stroke="#fff" stroke-width="3" />
+        <circle cx="60" cy="60" r="28" fill="none" stroke="rgb(255 255 255 / 0.4)" />
+        <path d="M60 0v34M60 86v34M0 60h34M86 60h34" stroke="rgb(255 255 255 / 0.4)" />
+      </svg>
+      <div>
+        <p class="nf-code mono">404</p>
+        <h1 class="h1">{a.h1}</h1>
+        <p class="lead">{a.text}</p>
+        <a class="btn btn--light" href="/"><Icon name="arrow-right" size={18} />{a.home}</a>
+      </div>
+      <div lang="fa" dir="rtl" class="nf-fa">
+        <h2 class="h3">{b.h1}</h2>
+        <p>{b.text}</p>
+        <a class="link" href="/fa/">{b.home}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { background: var(--night); color: var(--night-ink); padding-block: clamp(64px, 10vw, 140px); min-height: 70vh; }
+  .nf-in { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px 48px; align-items: start; }
+  .nf-ring { width: 120px; }
+  .nf-code { color: var(--saffron); margin-bottom: 12px; }
+  .nf .h1 { color: #fff; font-size: clamp(36px, 4.4vw, 60px); max-width: 16ch; }
+  .nf .lead { margin: 18px 0 28px; color: #c3cbdb; }
+  .nf-fa { grid-column: 2; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--night-rule); font-family: var(--font-fa); display: grid; gap: 8px; justify-items: start; }
+  .nf-fa .h3 { font-family: var(--font-fa); color: #fff; }
+  .nf-fa p { color: var(--night-ink-2); }
+  @media (max-width: 700px) { .nf-in { grid-template-columns: minmax(0, 1fr); } .nf-fa { grid-column: auto; } }
+</style>

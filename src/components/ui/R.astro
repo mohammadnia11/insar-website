@@ -1,0 +1,8 @@
+---
+// Renders dictionary strings: [[placeholder]], **bold**, _nowrap_
+import { rich } from '../../i18n';
+interface Props { t: string; vars?: Record<string, string | number> }
+const { t, vars = {} } = Astro.props;
+const s = Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), t);
+---
+<Fragment set:html={rich(s)} />

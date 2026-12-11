@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Industries from '../components/home/Industries.astro';
+import Dots from '../components/home/Dots.astro';
+import Cases from '../components/home/Cases.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import Icon from '../components/ui/Icon.astro';
+import { railPlate } from '../lib/plates';
+import { getDict, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.industries;
+const ind = t.industries;
+const icons = { transport: 'train', water: 'droplets', cities: 'building', dams: 'waves', mining: 'pickaxe', energy: 'fuel', finance: 'landmark', government: 'satellite' } as const;
+---
+<Base lang={lang} title={pg.title} description={pg.lead} current="industries">
+  <PageHead title={pg.h1} lead={pg.lead} visual={railPlate(400, 250, 23)} caption={t.common.synthetic} />
+  <Industries lang={lang} heading={false} />
+
+  <section class="band sectors" aria-label={pg.title}>
+    <div class="wrap">
+      <ul class="sec-grid">
+        {ind.items.map((it) => (
+          <li id={`sector-${it.id}`}>
+            <span class="sec-ico"><Icon name={icons[it.id as keyof typeof icons]} size={22} /></span>
+            <h2 class="h3">{it.name}</h2>
+            <p class="sec-ch">{it.challenge}</p>
+            <p class="sec-lab">{ind.labels.outputs}</p>
+            <ul class="ticks">{it.outputs.map((o) => <li>{o}</li>)}</ul>
+            <p class="sec-cad"><Icon name="clock" size={16} />{it.cadence}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <Dots lang={lang} />
+  <Cases lang={lang} />
+  <FinalCta lang={lang} />
+</Base>
+
+<style>
+  .sec-grid { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 5vw, 72px); }
+  .sec-grid > li { display: grid; gap: 10px; align-content: start; padding-block: 32px; border-top: 1px solid var(--rule); }
+  .sec-ico { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--lapis-tint); color: var(--lapis); }
+  .sec-grid .h3 { font-size: 23px; margin-top: 6px; }
+  .sec-ch { color: var(--ink-2); max-width: 54ch; }
+  .sec-lab { font-size: 14px; font-weight: 640; color: var(--lapis); margin-top: 6px; }
+  .sec-grid .ticks { font-size: 15.5px; }
+  .sec-cad { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink-3); margin-top: 4px; }
+  @media (max-width: 860px) { .sec-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

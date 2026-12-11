@@ -1,0 +1,109 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import HowItWorks from '../components/home/HowItWorks.astro';
+import Faq from '../components/home/Faq.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import R from '../components/ui/R.astro';
+import { fringes } from '../lib/plates';
+import { getDict, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.technology;
+---
+<Base lang={lang} title={pg.title} description={pg.lead} current="technology">
+  <PageHead title={pg.h1} lead={pg.lead} visual={fringes(400, 250, 14, 0.5, 0.5, 14)} caption={t.common.synthetic} />
+  <HowItWorks lang={lang} />
+
+  <section class="band" aria-labelledby="meth-title">
+    <div class="wrap">
+      <h2 id="meth-title" class="h2 tb-title">{pg.methodsTitle}</h2>
+      <div class="tb-scroll">
+        <table class="tb">
+          <thead><tr>{pg.methodCols.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+          <tbody>
+            {pg.methods.map(([a, b, c]) => (
+              <tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--wash" aria-labelledby="sat-title">
+    <div class="wrap">
+      <h2 id="sat-title" class="h2 tb-title">{pg.satTitle}</h2>
+      <div class="tb-scroll">
+        <table class="tb tb--sat">
+          <thead><tr>{pg.satCols.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+          <tbody>
+            {pg.sats.map((row) => (
+              <tr>{row.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note tb-note">{pg.satNote}</p>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="chain-title">
+    <div class="wrap">
+      <h2 id="chain-title" class="h2 tb-title">{pg.chainTitle}</h2>
+      <ol class="chain">
+        {pg.chain.map(([a, b]) => (
+          <li>
+            <h3 class="h3">{a}</h3>
+            <p>{b}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="stack"><R t={pg.stack} /></p>
+    </div>
+  </section>
+
+  <section class="band band--night" aria-labelledby="acc-title">
+    <div class="wrap">
+      <h2 id="acc-title" class="h2 tb-title">{pg.accuracyTitle}</h2>
+      <dl class="acc">
+        {pg.accuracy.map(([v, l]) => (
+          <div><dt>{l}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <Faq lang={lang} />
+  <FinalCta lang={lang} />
+</Base>
+
+<style>
+  .tb-title { margin-bottom: clamp(28px, 4vw, 44px); max-width: 22ch; }
+  .tb-scroll { overflow-x: auto; }
+  .tb { width: 100%; border-collapse: collapse; font-size: 16px; min-width: 640px; }
+  .tb th, .tb td { text-align: start; vertical-align: top; padding: 16px 20px 16px 0; border-bottom: 1px solid var(--rule); }
+  :global([dir='rtl']) .tb th, :global([dir='rtl']) .tb td { padding: 16px 0 16px 20px; }
+  .tb thead th { font-size: 14px; font-weight: 640; color: var(--ink-3); border-bottom: 2px solid var(--ink); padding-block: 0 12px; }
+  .tb tbody th { font-weight: 640; font-stretch: 104%; }
+  .tb td { color: var(--ink-2); }
+  .tb--sat td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tb--sat td:last-child { white-space: normal; }
+  .tb-note { margin-top: 18px; }
+  .chain { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; counter-reset: c; border-top: 2px solid var(--ink); }
+  .chain li { position: relative; display: grid; gap: 10px; align-content: start; padding: 28px 28px 32px 0; border-bottom: 1px solid var(--rule); }
+  :global([dir='rtl']) .chain li { padding: 28px 0 32px 28px; }
+  .chain li::after { content: ''; position: absolute; top: 34px; inset-inline-end: 8px; width: 10px; height: 10px; border-top: 2px solid var(--turq); border-inline-end: 2px solid var(--turq); transform: rotate(45deg); }
+  :global([dir='rtl']) .chain li::after { transform: rotate(-45deg); }
+  .chain li:nth-child(3n)::after, .chain li:last-child::after { display: none; }
+  .chain p { color: var(--ink-2); font-size: 16px; max-width: 40ch; }
+  .stack { margin-top: 28px; color: var(--ink-2); }
+  .acc { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .acc div { display: flex; flex-direction: column-reverse; gap: 12px; padding-top: 20px; border-top: 1px solid var(--night-rule); }
+  .acc dd { margin: 0; font-size: clamp(36px, 4vw, 56px); font-weight: 680; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1; color: #fff; }
+  :global(html[lang='fa']) .acc dd { font-stretch: 100%; letter-spacing: 0; }
+  .acc dt { color: var(--night-ink-2); max-width: 32ch; }
+  @media (max-width: 900px) { .chain { grid-template-columns: minmax(0, 1fr); } .chain li::after { display: none; } .acc { grid-template-columns: minmax(0, 1fr); } }
+</style>

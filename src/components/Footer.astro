@@ -1,0 +1,81 @@
+---
+import Logo from './Logo.astro';
+import R from './ui/R.astro';
+import Icon from './ui/Icon.astro';
+import { getDict, path, altPath, type Lang } from '../i18n';
+import { SITE } from '../config/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const here = Astro.url.pathname;
+const other = lang === 'en' ? 'fa' : 'en';
+---
+<footer class="ftr">
+  <div class="wrap ftr-grid">
+    <div class="ftr-brand">
+      <a class="ftr-logo" href={path(lang, '/')} aria-label={lang === 'fa' ? SITE.nameFa : SITE.name}><Logo lang={lang} dark /></a>
+      <p>{t.footer.tagline}</p>
+      <ul class="ftr-social">
+        {SITE.social.map((s) => <li><a href={s.href}>{s.label}</a></li>)}
+      </ul>
+    </div>
+    <nav aria-label={t.footer.services}>
+      <h2>{t.footer.services}</h2>
+      <ul>
+        {t.services.items.map((s) => <li><a href={`${path(lang, '/services/')}#${s.id}`}>{s.title}</a></li>)}
+      </ul>
+    </nav>
+    <nav aria-label={t.footer.company}>
+      <h2>{t.footer.company}</h2>
+      <ul>
+        <li><a href={path(lang, '/about/')}>{t.nav.about}</a></li>
+        <li><a href={path(lang, '/projects/')}>{t.nav.projects}</a></li>
+        <li><a href={path(lang, '/industries/')}>{t.nav.industries}</a></li>
+        <li><a href={path(lang, '/technology/')}>{t.nav.technology}</a></li>
+        <li><a href={`${path(lang, '/about/')}#careers`}><R t={t.footer.careers} /></a></li>
+        <li><a href={path(lang, '/brand/')}>{t.footer.brand}</a></li>
+      </ul>
+    </nav>
+    <div>
+      <h2>{t.footer.contact}</h2>
+      <ul class="ftr-contact">
+        <li><Icon name="mail" size={18} /><span class="ltr"><R t={SITE.email} /></span></li>
+        <li><Icon name="phone" size={18} /><span class="ltr"><R t={SITE.phone} /></span></li>
+        <li><Icon name="map-pin" size={18} /><span><R t={SITE.address[lang]} /></span></li>
+        <li><Icon name="clock" size={18} /><span><R t={SITE.hours[lang]} /></span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap ftr-base">
+    <p>© {lang === 'fa' ? '۲۰۲۶' : SITE.year} <R t={SITE.legalName[lang]} />. {t.footer.rights} <R t={SITE.registration[lang]} /></p>
+    <ul>
+      <li><a href="#"><R t={t.footer.privacy} /></a></li>
+      <li><a href="#"><R t={t.footer.terms} /></a></li>
+      <li><a href={altPath(lang, here)} hreflang={other} lang={other}>{t.nav.lang}</a></li>
+    </ul>
+  </div>
+  {SITE.draft && <p class="wrap ftr-draft"><span class="ph">{lang === 'fa' ? 'نمونه' : 'Sample'}</span> {t.footer.draft}</p>}
+</footer>
+
+<style>
+  .ftr { background: var(--night); color: var(--night-ink-2); padding-block: clamp(56px, 7vw, 96px) 28px; font-size: 15.5px; }
+  .ftr a { color: var(--night-ink); text-decoration: none; }
+  .ftr a:hover { text-decoration: underline; }
+  .ftr-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 40px 48px; }
+  .ftr-logo { display: inline-flex; height: 34px; color: #fff; margin-bottom: 18px; }
+  .ftr-brand p { max-width: 34ch; }
+  .ftr h2 { font-size: 15px; font-weight: 650; font-stretch: 100%; letter-spacing: 0; color: #fff; margin-bottom: 14px; }
+  .ftr ul { list-style: none; display: grid; gap: 9px; }
+  .ftr-social { display: flex !important; gap: 18px !important; margin-top: 22px; flex-wrap: wrap; }
+  .ftr-contact li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .ftr-contact :global(.ico) { margin-top: 3px; color: var(--turq); }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+  :global([dir='rtl']) .ftr-contact .ltr { text-align: right; }
+  .ftr-base { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; align-items: center; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--night-rule); font-size: 14px; }
+  .ftr-base ul { display: flex; gap: 22px; }
+  .ftr-draft { margin-top: 18px; font-size: 13.5px; color: var(--night-ink-2); }
+  .ftr-draft .ph { color: var(--night-ink); margin-inline-end: 6px; }
+  @media (max-width: 900px) { .ftr-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ftr-brand { grid-column: 1 / -1; } }
+  @media (max-width: 520px) { .ftr-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

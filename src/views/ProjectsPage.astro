@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import R from '../components/ui/R.astro';
+import { projectVisual } from '../lib/plates';
+import { getDict, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.projects;
+type Kind = keyof typeof projectVisual;
+const tags = [...new Set(pg.items.map((p) => p.tag))];
+---
+<Base lang={lang} title={pg.title} description={pg.lead} current="projects">
+  <PageHead title={pg.h1} lead={pg.lead}>
+    <p class="note pj-note">{pg.note}</p>
+  </PageHead>
+
+  <section class="band" aria-label={pg.title} data-pj>
+    <div class="wrap">
+      <div class="pj-filter" role="group" aria-label={pg.title}>
+        <button type="button" aria-pressed="true" data-f="*">{pg.all}</button>
+        {tags.map((tg) => <button type="button" aria-pressed="false" data-f={tg}>{tg}</button>)}
+      </div>
+      <ul class="pj-grid">
+        {pg.items.map((it) => (
+          <li data-tag={it.tag}>
+            <div class="pj-img" set:html={projectVisual[it.kind as Kind]()} />
+            <p class="pj-meta"><span class="chip">{it.tag}</span><span><R t={it.place} />, <R t={it.year} /></span></p>
+            <h2 class="h3"><R t={it.title} /></h2>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <FinalCta lang={lang} />
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-pj]').forEach((root) => {
+    const btns = root.querySelectorAll<HTMLButtonElement>('[data-f]');
+    const items = root.querySelectorAll<HTMLElement>('[data-tag]');
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const f = b.dataset.f;
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      items.forEach((it) => (it.hidden = f !== '*' && it.dataset.tag !== f));
+    }));
+  });
+</script>
+
+<style>
+  .pj-note { margin-top: 20px; }
+  .pj-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: clamp(28px, 4vw, 40px); }
+  .pj-filter button { min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--rule-2); background: #fff; color: var(--ink-2); font-size: 15px; font-weight: 580; cursor: pointer; }
+  .pj-filter button:hover { border-color: var(--ink-3); color: var(--ink); }
+  .pj-filter button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .pj-grid { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(24px, 3vw, 40px); }
+  .pj-grid li { display: grid; gap: 14px; align-content: start; }
+  .pj-grid li[hidden] { display: none; }
+  .pj-img { border-radius: var(--r); overflow: hidden; line-height: 0; background: var(--night); }
+  .pj-img :global(svg) { width: 100%; height: auto; }
+  .pj-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14.5px; color: var(--ink-3); }
+  .pj-grid .h3 { font-size: 20px; }
+  @media (max-width: 1000px) { .pj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 620px) { .pj-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,81 @@
+---
+import Icon from '../ui/Icon.astro';
+import R from '../ui/R.astro';
+import FormMsg from '../ui/FormMsg.astro';
+import { atlasPlate } from '../../lib/plates';
+import { getDict, type Lang } from '../../i18n';
+import { SITE } from '../../config/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const s = t.insights;
+const a = s.atlas;
+const kinds = ['layers', 'droplets', 'crosshair'] as const;
+---
+<section class="band ins" aria-labelledby="ins-title">
+  <div class="wrap ins-in">
+    <div class="ins-main">
+      <h2 id="ins-title" class="h2">{s.title}</h2>
+      <p class="lead ins-lead">{s.lead}</p>
+      <ul class="ins-list">
+        {s.items.map((it, i) => (
+          <li>
+            <span class="ins-ico"><Icon name={kinds[i]} size={20} /></span>
+            <div>
+              <p class="ins-meta">{it.type} · {it.time} · <span class="ins-soon">{t.common.soon}</span></p>
+              <h3 class="h3">{it.title}</h3>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <aside class="atlas" aria-labelledby="atlas-title">
+      <div class="atlas-img" set:html={atlasPlate()} />
+      <div class="atlas-body">
+        <p class="atlas-status"><i></i>{a.status}</p>
+        <h3 id="atlas-title" class="h3">{a.title}</h3>
+        <p class="atlas-text"><R t={a.text} /></p>
+        <form class="atlas-form" data-form data-endpoint={SITE.formEndpoint} novalidate={false}>
+          <input type="hidden" name="form" value="atlas-waitlist" />
+          <label class="sr" for="atlas-email">{a.email}</label>
+          <input class="input" id="atlas-email" name="email" type="email" autocomplete="email" required placeholder={a.email} />
+          <button class="btn btn--light" type="submit">{a.cta}</button>
+          <FormMsg lang={lang} dark />
+        </form>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script>
+  import { initForms } from '../../scripts/forms';
+  initForms();
+</script>
+
+<style>
+  .ins-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+  .ins-lead { margin-top: 14px; }
+  .ins-list { list-style: none; margin-top: 32px; border-top: 1px solid var(--rule); }
+  .ins-list li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 18px; padding: 22px 0; border-bottom: 1px solid var(--rule); align-items: start; }
+  .ins-ico { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--wash); color: var(--lapis); }
+  .ins-meta { font-size: 14px; color: var(--ink-3); margin-bottom: 6px; }
+  .ins-soon { color: var(--turq-deep); font-weight: 600; }
+  .ins-list .h3 { font-size: 20px; max-width: 40ch; }
+  .atlas { border-radius: var(--r-lg); overflow: hidden; background: var(--night); color: var(--night-ink); --focus: var(--saffron); }
+  .atlas-img { line-height: 0; }
+  .atlas-img :global(svg) { width: 100%; height: auto; }
+  .atlas-body { display: grid; gap: 12px; padding: 24px; }
+  .atlas-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--saffron); }
+  .atlas-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--saffron); }
+  .atlas .h3 { color: #fff; font-size: 23px; }
+  .atlas-text { color: var(--night-ink-2); }
+  .atlas-text :global(.ph) { color: #fff; }
+  .atlas-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-top: 8px; }
+  .atlas-form .input { background: #0d1525; border-color: #34405c; color: #fff; }
+  .atlas-form .input::placeholder { color: #7f8aa3; }
+  .atlas-form :global(.fmsg) { grid-column: 1 / -1; }
+  @media (max-width: 960px) { .ins-in { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 420px) { .atlas-form { grid-template-columns: minmax(0, 1fr); } }
+</style>

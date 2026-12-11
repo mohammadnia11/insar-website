@@ -1,0 +1,222 @@
+---
+import { getDict, type Lang } from '../../i18n';
+import { cyc } from '../../lib/plates';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const h = t.how;
+const L = h.labels;
+const dir = lang === 'fa' ? 'rtl' : 'ltr';
+const f = (n: number) => n.toFixed(1);
+
+/* ---- main diagram: two passes over the same point, the second after the ground subsided ---- */
+const GY = 372; // ground level
+const DROP = 30; // exaggerated subsidence in panel B
+const satA = { x: 330, y: 70 };
+const satB = { x: 780, y: 70 };
+const tgtA = { x: 140, y: GY - 13 };
+const tgtB = { x: 590, y: GY + DROP - 13 };
+
+function beam(a: { x: number; y: number }, b: { x: number; y: number }, lambda: number, amp: number) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+  let d = '';
+  for (let s = 26; s <= len; s += 1.2) {
+    const o = amp * Math.sin((2 * Math.PI * (s - 26)) / lambda);
+    d += `${d ? 'L' : 'M'}${f(a.x + ux * s - uy * o)} ${f(a.y + uy * s + ux * o)}`;
+  }
+  return d;
+}
+const beamA = beam(satA, tgtA, 34, 6);
+const beamB = beam(satB, tgtB, 34, 6);
+const angA = (Math.atan2(tgtA.y - satA.y, tgtA.x - satA.x) * 180) / Math.PI;
+const angB = (Math.atan2(tgtB.y - satB.y, tgtB.x - satB.x) * 180) / Math.PI;
+
+const bowl = (x: number) => GY + DROP * Math.exp(-(((x - tgtB.x) / 78) ** 2));
+let groundB = '';
+for (let x = 466; x <= 880; x += 4) groundB += `${groundB ? 'L' : 'M'}${x} ${f(bowl(x))}`;
+const soilA = `M20 ${GY}H426V470H20Z`;
+const soilB = `${groundB}V470H466Z`;
+
+const house = (x: number, y: number) => `M${x - 16} ${y}v-21l16-12 16 12v21z`;
+
+// phase comparison (panel C)
+const P = 74, X0 = 944, X1 = 1164, SHIFT = 25;
+function sine(yc: number, shift: number) {
+  let d = '';
+  for (let x = X0; x <= X1; x += 1) d += `${x === X0 ? 'M' : 'L'}${x} ${f(yc - 18 * Math.sin((2 * Math.PI * (x - X0 - shift)) / P))}`;
+  return d;
+}
+const crest1 = X0 + P / 4 + P;
+const crest2 = crest1 + SHIFT;
+
+/* ---- step illustrations (240 x 120) ---- */
+const rings = Array.from({ length: 7 }, (_, i) => 7 - i).map((k) => ({ r: 10 + k * 13, c: cyc(k) }));
+const stack = Array.from({ length: 6 }, (_, i) => i);
+let tsDots = '';
+const up: string[] = [];
+const lo: string[] = [];
+for (let i = 0; i <= 40; i++) {
+  const x = 28 + i * 5;
+  const trend = 32 + i * 1.35;
+  const yv = trend + 4 * Math.sin(i * 0.9) + (((i * 37) % 7) - 3) * 0.8;
+  tsDots += `<circle cx="${x}" cy="${f(yv)}" r="2.1"/>`;
+  up.push(`${x} ${f(trend - 7)}`);
+  lo.unshift(`${x} ${f(trend + 7)}`);
+}
+const tsBand = `M${up.join('L')}L${lo.join('L')}Z`;
+---
+<section class="band band--lapis how" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="how-title" class="h2">{h.title}</h2>
+      <p class="lead">{h.lead}</p>
+    </div>
+
+    <figure class="how-fig">
+      <div class="how-scroll" tabindex="0" role="group" aria-label={h.title}>
+      <svg class="how-svg" viewBox="0 0 1200 470" direction="ltr" role="img" aria-label={`${h.title}: ${L.pass1}, ${L.pass2}. ${L.moved}. ${L.shift}.`}>
+        <defs>
+          <pattern id="how-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <path d="M0 0v9" stroke="rgb(255 255 255 / 0.1)" stroke-width="1.2" />
+          </pattern>
+          <marker id="how-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill="#fff" />
+          </marker>
+          <g id="how-sat">
+            <rect x="-30" y="-5" width="20" height="10" rx="1" fill="#4c74e8" stroke="#a9bdf5" stroke-width="1" />
+            <rect x="10" y="-5" width="20" height="10" rx="1" fill="#4c74e8" stroke="#a9bdf5" stroke-width="1" />
+            <path d="M-10 0h-1M10 0h1" stroke="#fff" stroke-width="2" />
+            <rect x="-9" y="-8" width="18" height="16" rx="2" fill="#fff" />
+            <path d="M-6 8q6 7 12 0" fill="none" stroke="#fff" stroke-width="2" />
+          </g>
+        </defs>
+
+        <!-- orbit -->
+        <path d="M180 70H900" stroke="rgb(255 255 255 / 0.45)" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round" marker-end="url(#how-arr)" />
+        <text class="lbl" x="555" y="50" text-anchor="middle" direction={dir}>{L.orbit}</text>
+
+        <!-- panel A -->
+        <path d={soilA} fill="rgb(255 255 255 / 0.05)" />
+        <path d={soilA} fill="url(#how-hatch)" />
+        <path d={`M20 ${GY}H426`} stroke="#fff" stroke-width="2" />
+        <path d={beamA} fill="none" stroke="#38d0c9" stroke-width="2" stroke-linecap="round" />
+        <path d={house(tgtA.x, GY)} fill="#e8edf8" />
+        <use href="#how-sat" transform={`translate(${satA.x} ${satA.y}) rotate(${(angA - 90).toFixed(1)})`} />
+        <text class="lbl lbl--b" x={satA.x + 86} y={satA.y + 46} text-anchor="middle" direction={dir}>{L.pass1}</text>
+        <text class="lbl lbl--s" transform={`translate(${f((satA.x + tgtA.x) / 2 + 26)} ${f((satA.y + tgtA.y) / 2 + 14)}) rotate(${(angA - 180).toFixed(1)})`} text-anchor="middle" direction={dir}>{L.los}</text>
+
+        <!-- panel B -->
+        <path d={soilB} fill="rgb(255 255 255 / 0.05)" />
+        <path d={soilB} fill="url(#how-hatch)" />
+        <path d={`M466 ${GY}H880`} stroke="rgb(255 255 255 / 0.5)" stroke-width="1.5" stroke-dasharray="5 5" />
+        <path d={groundB} fill="none" stroke="#fff" stroke-width="2" />
+        <path d={beamB} fill="none" stroke="#f6b73c" stroke-width="2" stroke-linecap="round" />
+        <path d={house(tgtB.x, GY + DROP)} fill="#e8edf8" />
+        <path d={`M${tgtB.x + 40} ${GY + 3}V${GY + DROP - 3}`} stroke="#fff" stroke-width="1.5" marker-end="url(#how-arr)" />
+        <use href="#how-sat" transform={`translate(${satB.x} ${satB.y}) rotate(${(angB - 90).toFixed(1)})`} />
+        <text class="lbl lbl--b" x={satB.x + 86} y={satB.y + 46} text-anchor="middle" direction={dir}>{L.pass2}</text>
+        <text class="lbl lbl--s" x="672" y="448" text-anchor="middle" direction={dir}>{L.moved}</text>
+
+        <!-- panel C: compare the echoes -->
+        <path d="M912 28V444" stroke="rgb(255 255 255 / 0.16)" />
+        <text class="lbl lbl--b" x="1054" y="118" text-anchor="middle" direction={dir}>{L.before}</text>
+        <path d={sine(152, 0)} fill="none" stroke="#38d0c9" stroke-width="2.2" />
+        <text class="lbl lbl--b" x="1054" y="230" text-anchor="middle" direction={dir}>{L.after}</text>
+        <path d={sine(264, SHIFT)} fill="none" stroke="#f6b73c" stroke-width="2.2" />
+        <path d={`M${crest1} 134V300M${crest2} 246V300`} stroke="rgb(255 255 255 / 0.6)" stroke-dasharray="3 4" />
+        <path d={`M${crest1} 300H${crest2}`} stroke="#fff" stroke-width="1.5" marker-start="url(#how-arr)" marker-end="url(#how-arr)" />
+        <text class="lbl" x={f((crest1 + crest2) / 2)} y="330" text-anchor="middle" direction={dir}>{L.shift}</text>
+      </svg>
+      </div>
+      <figcaption class="how-formula">
+        <p class="formula" dir="ltr" aria-label="d equals minus lambda over four pi times delta phi">
+          <i>d</i><span class="op">=</span><span class="op">−</span><span class="frac"><i>λ</i><span>4π</span></span><span class="op">·</span>Δ<i>φ</i>
+        </p>
+        <p class="formula-note">{h.formulaNote}</p>
+      </figcaption>
+    </figure>
+
+    <ol class="how-steps">
+      <li>
+        <svg viewBox="0 0 240 120" aria-hidden="true">
+          <path d="M14 34Q120 -2 226 34" fill="none" stroke="rgb(255 255 255 / 0.4)" stroke-dasharray="2 6" stroke-linecap="round" />
+          <path d="M92 26L40 104H176L132 26Z" fill="rgb(56 208 201 / 0.16)" />
+          <path d="M18 104H222" stroke="#fff" stroke-width="1.5" />
+          <path d="M40 104l-6 8M70 104l-6 8M100 104l-6 8M130 104l-6 8M160 104l-6 8M190 104l-6 8" stroke="rgb(255 255 255 / 0.35)" />
+          <g transform="translate(112 24) scale(.7)"><use href="#how-sat" /></g>
+          <circle cx="40" cy="31" r="3" fill="rgb(255 255 255 / 0.5)" /><circle cx="196" cy="31" r="3" fill="rgb(255 255 255 / 0.5)" />
+        </svg>
+        <h3 class="h3">{h.steps[0].title}</h3>
+        <p>{h.steps[0].text}</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 240 120" aria-hidden="true">
+          <clipPath id="how-clip"><rect x="40" y="6" width="160" height="108" rx="6" /></clipPath>
+          <g clip-path="url(#how-clip)">
+            <rect x="40" y="6" width="160" height="108" fill={cyc(1)} />
+            {rings.map((r) => <ellipse cx="124" cy="62" rx={r.r * 1.25} ry={r.r * 0.9} fill={r.c} />)}
+          </g>
+          <rect x="40" y="6" width="160" height="108" rx="6" fill="none" stroke="rgb(255 255 255 / 0.5)" />
+        </svg>
+        <h3 class="h3">{h.steps[1].title}</h3>
+        <p>{h.steps[1].text}</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 240 120" aria-hidden="true">
+          {stack.map((i) => (
+            <path d={`M${44 + i * 14} ${102 - i * 9}L${104 + i * 14} ${82 - i * 9}L${150 + i * 14} ${98 - i * 9}L${90 + i * 14} ${118 - i * 9}Z`}
+              fill={i === 5 ? '#0a101c' : 'rgb(255 255 255 / 0.06)'} stroke={`rgb(255 255 255 / ${(0.25 + i * 0.12).toFixed(2)})`} />
+          ))}
+          {[[150, 56, 0], [160, 52, 1], [170, 57, 2], [176, 61, 2], [184, 54, 3], [192, 59, 4], [166, 63, 1], [200, 63, 5], [181, 66, 3], [158, 60, 0]].map(([x, y, k]) => (
+            <circle cx={x - 22} cy={y - 18} r="2.6" fill={['#d3263a', '#f07a2b', '#f2c534', '#4ac48a', '#16b2ac', '#3c78e2'][k]} />
+          ))}
+        </svg>
+        <h3 class="h3">{h.steps[2].title}</h3>
+        <p>{h.steps[2].text}</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 240 120" aria-hidden="true">
+          <path d="M28 14V100H232" fill="none" stroke="rgb(255 255 255 / 0.4)" />
+          <path d={tsBand} fill="rgb(255 255 255 / 0.12)" />
+          <path d="M28 32L228 86" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4" />
+          <g fill="#f6b73c" set:html={tsDots} />
+        </svg>
+        <h3 class="h3">{h.steps[3].title}</h3>
+        <p>{h.steps[3].text}</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  .how .sec-head .lead { color: #c9d4f3; }
+  .how-fig { margin: 0; border-radius: var(--r-lg); background: rgb(10 16 28 / 0.22); border: 1px solid rgb(255 255 255 / 0.12); overflow: hidden; }
+  .how-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+  .how-svg { width: 100%; min-width: 760px; height: auto; }
+  .how-svg .lbl { font: 500 15px var(--font); fill: #dfe6f7; }
+  .how-svg .lbl--b { font-weight: 640; fill: #fff; }
+  .how-svg .lbl--s { font-size: 14px; fill: #c9d4f3; }
+  :global(html[lang='fa']) .how-svg .lbl { font-family: var(--font-fa); }
+  .how-formula { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 40px; align-items: center; padding: 22px clamp(20px, 3vw, 36px); border-top: 1px solid rgb(255 255 255 / 0.12); }
+  .formula { display: flex; align-items: center; gap: 0.32em; font: 400 clamp(26px, 2.6vw, 34px)/1 'Times New Roman', Georgia, serif; color: #fff; white-space: nowrap; }
+  .formula i { font-style: italic; }
+  .formula .op { font-family: var(--font); font-weight: 300; }
+  .frac { display: inline-grid; justify-items: center; font-size: 0.72em; line-height: 1.15; }
+  .frac > :first-child { border-bottom: 1.5px solid currentColor; padding: 0 0.25em 0.08em; }
+  .frac > span { padding-top: 0.08em; }
+  .formula-note { color: #c9d4f3; font-size: 15.5px; max-width: 62ch; }
+
+  .how-steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 32px; margin-top: clamp(48px, 6vw, 72px); }
+  .how-steps li { display: grid; align-content: start; gap: 12px; }
+  .how-steps svg { width: 100%; max-width: 240px; height: auto; margin-bottom: 8px; }
+  .how-steps .h3 { color: #fff; }
+  .how-steps p { color: #c9d4f3; font-size: 16px; }
+  @media (max-width: 1000px) { .how-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) {
+    .how-fig { margin-inline: calc(-1 * var(--gut) + 8px); }
+    .how-formula { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) { .how-steps { grid-template-columns: minmax(0, 1fr); } }
+</style>

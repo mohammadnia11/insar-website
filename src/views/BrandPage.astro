@@ -1,0 +1,128 @@
+---
+import '@fontsource-variable/noto-kufi-arabic/wght.css';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Logo from '../components/Logo.astro';
+import Icon from '../components/ui/Icon.astro';
+import { getDict, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.brand;
+const files = [
+  ['sarv-logo.svg', 'light'], ['sarv-logo-on-dark.svg', 'dark'], ['sarv-logo-fa.svg', 'light'], ['sarv-logo-fa-on-dark.svg', 'dark'],
+  ['sarv-stacked.svg', 'light'], ['sarv-stacked-on-dark.svg', 'dark'], ['sarv-mark.svg', 'light'], ['sarv-mark-on-dark.svg', 'dark'],
+  ['sarv-logo-ink.svg', 'light'], ['sarv-logo-white.svg', 'lapis'], ['sarv-mark-ink.svg', 'light'], ['sarv-mark-white.svg', 'lapis'],
+] as const;
+const marks = ['var(--lapis)', 'var(--turq)', 'var(--saffron)'];
+const samples = ['SARV, ground motion 2026', 'پایش جابه‌جایی زمین با ماهواره', '−12.4 mm/yr ± 0.8', 'سرو'];
+const fonts = ['var(--font)', 'var(--font-fa)', 'var(--mono)', "'Noto Kufi Arabic Variable', var(--font-fa)"];
+---
+<Base lang={lang} title={pg.title} description={pg.lead}>
+  <PageHead title={pg.h1} lead={pg.lead} />
+
+  <section class="band" aria-labelledby="mean-title">
+    <div class="wrap br-mean">
+      <div class="br-mark"><Logo lang={lang} mark class="br-mark-svg" /></div>
+      <div>
+        <h2 id="mean-title" class="h2">{pg.meaningTitle}</h2>
+        <ul class="br-points">
+          {pg.meaning.map((m, i) => <li style={`--c:${marks[i]}`}>{m}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--wash" aria-labelledby="files-title">
+    <div class="wrap">
+      <h2 id="files-title" class="h2 br-h">{pg.logosTitle}</h2>
+      <ul class="br-files">
+        {files.map(([file, bg]) => (
+          <li>
+            <div class:list={['br-prev', `br-prev--${bg}`]}><img src={`/brand/${file}`} alt="" loading="lazy" /></div>
+            <div class="br-file">
+              <span class="mono">{file}</span>
+              <a class="link" href={`/brand/${file}`} download><Icon name="download" size={16} />{pg.download}</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="pal-title">
+    <div class="wrap">
+      <h2 id="pal-title" class="h2 br-h">{pg.paletteTitle}</h2>
+      <ul class="br-pal">
+        {pg.colours.map(([name, hex, use]) => (
+          <li>
+            <span class="br-sw" style={`background:${hex}`}></span>
+            <b>{name}</b>
+            <span class="mono">{hex}</span>
+            <span class="br-use">{use}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--rule" aria-labelledby="type-title">
+    <div class="wrap">
+      <h2 id="type-title" class="h2 br-h">{pg.typeTitle}</h2>
+      <ul class="br-type">
+        {pg.type.map(([name, use], i) => (
+          <li>
+            <div><b>{name}</b><span>{use}</span></div>
+            <p style={`font-family:${fonts[i]}`} dir={i === 1 || i === 3 ? 'rtl' : 'ltr'} lang={i === 1 || i === 3 ? 'fa' : 'en'}>{samples[i]}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--night" aria-labelledby="rules-title">
+    <div class="wrap br-rules">
+      <h2 id="rules-title" class="h2">{pg.rulesTitle}</h2>
+      <ul class="ticks">{pg.rules.map((r) => <li>{r}</li>)}</ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .br-mean { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+  .br-mark { display: grid; place-items: center; padding: clamp(24px, 4vw, 56px); border-radius: var(--r-lg); background: var(--wash); }
+  :global(.br-mark-svg) { height: clamp(180px, 24vw, 320px); }
+  .br-points { list-style: none; display: grid; gap: 18px; margin-top: 28px; }
+  .br-points li { position: relative; padding-inline-start: 30px; font-size: 18px; color: var(--ink-2); }
+  .br-points li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.4em; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+  .br-h { margin-bottom: clamp(28px, 4vw, 40px); }
+  .br-files { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .br-files li { border-radius: var(--r-lg); overflow: hidden; background: #fff; border: 1px solid var(--rule); }
+  .br-prev { height: 150px; display: grid; place-items: center; padding: 24px; }
+  .br-prev img { width: 100%; height: 100%; object-fit: contain; }
+  .br-prev--light { background: #fff; border-bottom: 1px solid var(--rule); }
+  .br-prev--dark { background: var(--night); }
+  .br-prev--lapis { background: var(--lapis); }
+  .br-file { display: grid; gap: 6px; padding: 14px 16px; }
+  .br-file .mono { color: var(--ink-3); overflow-wrap: anywhere; }
+  .br-file .link { font-size: 15px; }
+  .br-pal { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+  .br-pal li { display: grid; gap: 4px; align-content: start; }
+  .br-sw { height: 120px; border-radius: var(--r-lg); margin-bottom: 8px; box-shadow: inset 0 0 0 1px rgb(12 20 36 / 0.08); }
+  .br-pal .mono { color: var(--ink-3); }
+  .br-use { font-size: 14.5px; color: var(--ink-2); }
+  .br-type { list-style: none; border-top: 2px solid var(--ink); }
+  .br-type li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px; align-items: center; padding-block: 24px; border-bottom: 1px solid var(--rule); }
+  .br-type li div { display: grid; gap: 4px; }
+  .br-type li div span { color: var(--ink-3); font-size: 15px; }
+  .br-type li p { font-size: clamp(24px, 3vw, 38px); line-height: 1.3; }
+  .br-type li:nth-child(1) p { font-stretch: 112%; font-weight: 640; letter-spacing: -0.02em; }
+  .br-type li:nth-child(3) p { font-stretch: 87.5%; font-size: clamp(20px, 2.4vw, 30px); }
+  .br-type li:nth-child(4) p { font-weight: 700; }
+  .br-rules { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px clamp(32px, 6vw, 96px); }
+  .br-rules .ticks { font-size: 18px; color: var(--night-ink-2); }
+  @media (max-width: 1000px) { .br-files { grid-template-columns: repeat(2, minmax(0, 1fr)); } .br-pal { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .br-mean, .br-rules, .br-type li { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { .br-pal { grid-template-columns: repeat(2, minmax(0, 1fr)); } .br-files { grid-template-columns: minmax(0, 1fr); } }
+</style>

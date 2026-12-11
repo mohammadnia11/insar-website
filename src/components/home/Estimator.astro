@@ -1,0 +1,242 @@
+---
+import Icon from '../ui/Icon.astro';
+import R from '../ui/R.astro';
+import { getDict, path, digits, type Lang } from '../../i18n';
+import { SITE } from '../../config/site';
+import { estimate, describe, DEFAULTS } from '../../lib/estimate';
+
+interface Props { lang: Lang; heading?: boolean; id?: string }
+const { lang, heading = true, id = 'estimate' } = Astro.props;
+const t = getDict(lang);
+const e = t.estimator;
+const tx = { verdicts: e.verdicts, reasons: e.reasons, data: e.data, methods: e.methods, updates: e.updates, perKm: e.perKm, weeks: e.weeks, total: e.total };
+const res = estimate(DEFAULTS);
+const out = describe(res, tx, lang);
+const contact = path(lang, '/contact/');
+const km = digits(lang, SITE.snapshot.maxKm2);
+---
+<section class="band band--wash est-band" id={id} aria-labelledby={heading ? 'est-title' : undefined}>
+  <div class="wrap">
+    {heading && (
+      <div class="sec-head">
+        <h2 id="est-title" class="h2">{e.title}</h2>
+        <p class="lead">{e.lead}</p>
+      </div>
+    )}
+
+    <div class="est" data-est data-lang={lang} data-i18n={JSON.stringify(tx)} data-contact={contact}>
+      <form class="est-form" data-est-form>
+        <div class="field">
+          <label class="label" for="est-app">{e.app}</label>
+          <select class="select" id="est-app" name="app">
+            {Object.entries(e.apps).map(([k, v]) => <option value={k} selected={k === DEFAULTS.app}>{v}</option>)}
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="est-area">{e.area}</label>
+          <div class="unit">
+            <input class="input" id="est-area" name="area" type="number" min="0.1" step="any" inputmode="decimal" value={DEFAULTS.area} />
+            <span>{e.unit}</span>
+          </div>
+          <p class="hint">{e.areaHint}</p>
+        </div>
+        <fieldset class="field">
+          <legend class="label">{e.cover}</legend>
+          <div class="chips">
+            {Object.entries(e.covers).map(([k, v]) => (
+              <label><input type="radio" name="cover" value={k} checked={k === DEFAULTS.cover} /><span>{v}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="est-pair">
+          <fieldset class="field">
+            <legend class="label">{e.need}</legend>
+            <div class="seg">
+              {Object.entries(e.needs).map(([k, v]) => (
+                <label><input type="radio" name="need" value={k} checked={k === DEFAULTS.need} /><span>{v}</span></label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset class="field">
+            <legend class="label">{e.detail}</legend>
+            <div class="seg">
+              {Object.entries(e.details).map(([k, v]) => (
+                <label><input type="radio" name="detail" value={k} checked={k === DEFAULTS.detail} /><span>{v}</span></label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </form>
+
+      <div class="est-out" aria-live="polite">
+        <div class="verdict" data-o-v={res.verdict}>
+          <p class="v-title"><i aria-hidden="true"></i><span data-o="verdict">{out.verdict}</span></p>
+          <p class="v-reason" data-o="reason">{out.reason}</p>
+        </div>
+        <div class="est-res">
+          <dl class="est-dl">
+            <div><dt>{e.out.data}</dt><dd data-o="data">{out.data}</dd></div>
+            <div><dt>{e.out.method}</dt><dd data-o="method">{out.method}</dd></div>
+            <div><dt>{e.out.points}</dt><dd><span data-o="density">{out.density}</span><span class="dd-sub" data-o="total">{out.total}</span></dd></div>
+            <div class="est-two">
+              <div><dt>{e.out.first}</dt><dd data-o="first">{out.first}</dd></div>
+              <div><dt>{e.out.updates}</dt><dd data-o="updates">{out.updates}</dd></div>
+            </div>
+            <div><dt>{e.out.budget}</dt><dd><R t={e.budget} /></dd></div>
+          </dl>
+          <figure class="density">
+            <canvas data-o-canvas width="160" height="160" aria-hidden="true"></canvas>
+            <figcaption>{e.densityCap}</figcaption>
+          </figure>
+        </div>
+        <p class="x-note" data-o="xnote" hidden={!res.xNote}>{e.xNote}</p>
+        <div class="est-send">
+          <a class="btn btn--light" href={contact} data-o-send>{e.send}<Icon name="arrow-right" size={18} /></a>
+          <p><R t={e.sendNote} vars={{ km }} /></p>
+        </div>
+        <p class="est-disc">{e.disclaimer}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { estimate, describe, DENSITY, X_FACTOR, type EstText, type Inputs } from '../../lib/estimate';
+  import { rng, vcol } from '../../lib/plates';
+
+  document.querySelectorAll<HTMLElement>('[data-est]').forEach((root) => {
+    const lang = root.dataset.lang || 'en';
+    const tx = JSON.parse(root.dataset.i18n || '{}') as EstText;
+    const form = root.querySelector<HTMLFormElement>('[data-est-form]')!;
+    const o = (k: string) => root.querySelector<HTMLElement>(`[data-o="${k}"]`)!;
+    const verdict = root.querySelector<HTMLElement>('[data-o-v]')!;
+    const send = root.querySelector<HTMLAnchorElement>('[data-o-send]')!;
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-o-canvas]');
+
+    const read = (): Inputs => {
+      const fd = new FormData(form);
+      return {
+        app: String(fd.get('app') || 'infra'),
+        area: parseFloat(String(fd.get('area') || '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))) || 0,
+        cover: String(fd.get('cover') || 'urban'),
+        need: String(fd.get('need') || 'monitor'),
+        detail: String(fd.get('detail') || 'regional'),
+      };
+    };
+
+    const draw = (inp: Inputs) => {
+      if (!canvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const size = canvas.clientWidth || 160;
+      canvas.width = size * dpr; canvas.height = size * dpr;
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#0a101c';
+      ctx.fillRect(0, 0, size, size);
+      const [a, b] = DENSITY[inp.cover] || DENSITY.urban;
+      const mid = ((a + b) / 2) * (inp.detail === 'asset' ? X_FACTOR : 1);
+      const n = Math.max(1, Math.min(1400, Math.round(mid / 25)));
+      const r = rng(7 + n);
+      const rad = n > 600 ? 1.1 : n > 200 ? 1.5 : 2.2;
+      for (let i = 0; i < n; i++) {
+        const x = 4 + r() * (size - 8), y = 4 + r() * (size - 8);
+        const v = (r() - 0.5) * 6 - (r() < 0.06 ? 14 + r() * 20 : 0);
+        ctx.fillStyle = vcol(v);
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(237,241,248,.35)';
+      ctx.strokeRect(0.5, 0.5, size - 1, size - 1);
+    };
+
+    const update = () => {
+      const inp = read();
+      const res = estimate(inp);
+      const d = describe(res, tx, lang);
+      verdict.dataset.oV = res.verdict;
+      o('verdict').textContent = d.verdict;
+      o('reason').textContent = d.reason;
+      o('data').textContent = d.data;
+      o('method').textContent = d.method;
+      o('density').textContent = d.density;
+      o('total').textContent = d.total;
+      o('first').textContent = d.first;
+      o('updates').textContent = d.updates;
+      o('xnote').hidden = !res.xNote;
+      const q = new URLSearchParams({ app: inp.app, area: String(res.area), cover: inp.cover, need: inp.need, detail: inp.detail });
+      send.href = `${root.dataset.contact}?${q}`;
+      draw(inp);
+    };
+
+    form.addEventListener('submit', (ev) => ev.preventDefault());
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+
+    // values from the hero form, or from a link such as ?app=mining&area=12
+    const apply = (app?: unknown, area?: unknown) => {
+      const sel = form.elements.namedItem('app') as HTMLSelectElement;
+      const inp = form.elements.namedItem('area') as HTMLInputElement;
+      if (typeof app === 'string' && [...sel.options].some((op) => op.value === app)) sel.value = app;
+      if (area != null && String(area) !== '' && !isNaN(parseFloat(String(area)))) inp.value = String(parseFloat(String(area)));
+      update();
+    };
+    window.addEventListener('sarv:scope', (ev) => {
+      const d = (ev as CustomEvent).detail || {};
+      apply(d.app, d.area);
+    });
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('app') || qs.has('area')) apply(qs.get('app') ?? undefined, qs.get('area') ?? undefined);
+    else update();
+  });
+</script>
+
+<style>
+  .est { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border-radius: 16px; overflow: hidden; background: #fff; border: 1px solid var(--rule); box-shadow: var(--shadow); }
+  .est-form { display: grid; gap: 26px; align-content: start; padding: clamp(24px, 3vw, 40px); }
+  .est-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .est-form legend { padding: 0; margin-bottom: 9px; }
+  .est-pair { display: grid; gap: 26px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { position: relative; }
+  .chips input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .chips span { display: block; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--rule-2); font-size: 15px; font-weight: 560; color: var(--ink-2); transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+  .chips label:hover span { border-color: var(--ink-3); }
+  .chips input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chips input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .est-form .seg { display: flex; }
+  .est-form .seg label { flex: 1 1 auto; }
+  .est-form .seg span { text-align: center; white-space: normal; }
+
+  .est-out { display: grid; gap: 22px; align-content: start; padding: clamp(24px, 3vw, 40px); background: var(--night); color: var(--night-ink); --focus: var(--saffron); }
+  .verdict { padding-bottom: 20px; border-bottom: 1px solid var(--night-rule); }
+  .v-title { display: flex; align-items: center; gap: 12px; font-size: clamp(24px, 2.4vw, 32px); font-weight: 680; font-stretch: 110%; color: #fff; letter-spacing: -0.015em; line-height: 1.15; }
+  :global(html[lang='fa']) .v-title { font-stretch: 100%; letter-spacing: 0; }
+  .v-title i { width: 16px; height: 16px; border-radius: 50%; flex: none; background: #4ac48a; box-shadow: 0 0 0 5px rgb(74 196 138 / 0.18); }
+  .verdict[data-o-v='ok'] .v-title i { background: var(--saffron); box-shadow: 0 0 0 5px rgb(242 165 22 / 0.18); }
+  .verdict[data-o-v='hard'] .v-title i { background: var(--pom); box-shadow: 0 0 0 5px rgb(211 38 58 / 0.22); }
+  .v-reason { margin-top: 10px; color: var(--night-ink-2); max-width: 60ch; }
+  .est-res { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 24px; align-items: start; }
+  .est-dl { margin: 0; display: grid; gap: 16px; }
+  .est-dl dt { font-size: 13.5px; color: var(--night-ink-2); margin-bottom: 3px; }
+  .est-dl dd { margin: 0; color: #fff; font-weight: 520; line-height: 1.45; }
+  .est-dl :global(.ph) { color: #fff; }
+  .dd-sub { display: block; color: var(--night-ink-2); font-weight: 400; font-size: 15px; }
+  .est-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .density { margin: 0; display: grid; gap: 8px; }
+  .density canvas { width: 168px; height: 168px; border-radius: 6px; }
+  .density figcaption { font-size: 12.5px; color: var(--night-ink-2); line-height: 1.45; }
+  .x-note { font-size: 14.5px; color: #ffd27a; padding: 10px 14px; border-radius: var(--r); background: rgb(242 165 22 / 0.1); border: 1px solid rgb(242 165 22 / 0.3); }
+  .x-note[hidden] { display: none; }
+  .est-send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding-top: 4px; }
+  .est-send p { font-size: 14.5px; color: var(--night-ink-2); flex: 1 1 220px; }
+  .est-disc { font-size: 13px; color: #8390a8; }
+
+  @media (max-width: 1000px) {
+    .est { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .est-res { grid-template-columns: minmax(0, 1fr); }
+    .density { grid-template-columns: 120px minmax(0, 1fr); align-items: center; }
+    .density canvas { width: 120px; height: 120px; }
+    .est-two { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

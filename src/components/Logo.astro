@@ -1,0 +1,26 @@
+---
+import logo from '../data/logo.json';
+import type { Lang } from '../i18n';
+interface Props { lang: Lang; dark?: boolean; mark?: boolean; class?: string }
+const { lang, dark = false, mark = false, class: cls = '' } = Astro.props;
+const outer = dark ? '#4C74E8' : '#1F3C98';
+let svg: string;
+if (mark) {
+  const [x0, y0, x1, y1] = logo.mark.bounds;
+  const cols = [outer, '#0FA3A0', '#F2A516', '#D3263A'];
+  svg = `<svg viewBox="${x0 - 1} ${y0 - 1} ${x1 - x0 + 2} ${y1 - y0 + 2}" aria-hidden="true">${logo.mark.bands
+    .map((d: string, i: number) => `<path fill="${cols[i]}" fill-rule="evenodd" d="${d}"/>`)
+    .join('')}</svg>`;
+} else {
+  svg = (lang === 'fa' ? logo.lockupFa : logo.lockupLatin)
+    .replace(/#0C1424/g, 'currentColor')
+    .replace(/#1F3C98/g, outer)
+    .replace(/<title>.*?<\/title>/, '')
+    .replace('role="img"', 'aria-hidden="true"');
+}
+---
+<span class:list={['logo', cls]} set:html={svg} />
+<style>
+  .logo { display: inline-flex; line-height: 0; }
+  .logo :global(svg) { height: 100%; width: auto; }
+</style>

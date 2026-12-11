@@ -1,0 +1,198 @@
+---
+import R from '../ui/R.astro';
+import { rng, vcol } from '../../lib/plates';
+import { getDict, type Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const d = t.dots;
+const f = (n: number) => +n.toFixed(1);
+
+/* A street above a new metro tunnel, in plan view. Settlement trough around the tunnel axis,
+   switched on behind the tunnel face (the TBM has reached x = FACE). Synthetic. */
+const W = 640, H = 420;
+const r = rng(77);
+const yt = (x: number) => 210 + 12 * Math.sin((x / W) * Math.PI * 1.3 - 0.5);
+const FACE = 476;
+const face = (x: number) => 1 / (1 + Math.exp((x - FACE) / 18));
+const SMAX = 20, I = 44;
+const S = (x: number, y: number) => SMAX * Math.exp(-((y - yt(x)) ** 2) / (2 * I * I)) * face(x);
+
+type B = { x: number; y: number; w: number; h: number; row: number; smax: number; beta: number; cat: number; tag?: { id: string; text: string } };
+const blds: B[] = [];
+for (const row of [0, 1]) {
+  let x = 8 + r() * 10;
+  for (;;) {
+    const w = 44 + r() * 42, depth = 58 + r() * 72, gap = 7 + r() * 9, setback = 5 + r() * 9;
+    if (x + w > W - 8) break;
+    const y = row === 0 ? 184 - setback - depth : 236 + setback;
+    blds.push({ x, y, w, h: depth, row, smax: 0, beta: 0, cat: 0 });
+    x += w + gap;
+  }
+}
+// Category from the differential settlement across each footprint (a stand-in for angular distortion)
+for (const b of blds) {
+  let mx = 0, mn = Infinity;
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+    const v = S(b.x + (b.w * i) / 4, b.y + (b.h * j) / 4);
+    mx = Math.max(mx, v); mn = Math.min(mn, v);
+  }
+  b.smax = mx;
+  b.beta = (mx - mn) / b.h;
+  b.cat = b.beta < 0.05 ? 0 : b.beta < 0.12 ? 1 : b.beta < 0.2 ? 2 : 3;
+}
+const cx = (b: B) => b.x + b.w / 2;
+const pick = (fn: (b: B) => boolean, score: (b: B) => number) => blds.filter((b) => !b.tag && fn(b)).sort((a, z) => score(z) - score(a))[0];
+const tagAs = (b: B | undefined, tag: { id: string; text: string }, cat: number) => { if (b) { b.tag = tag; b.cat = cat; } };
+tagAs(pick((b) => b.row === 0 && cx(b) > 330 && cx(b) < 450, (b) => b.beta), d.tags[1], 3);
+tagAs(pick((b) => b.row === 1 && cx(b) > 330 && cx(b) < 460, (b) => -Math.abs(b.beta - 0.16)), d.tags[0], 2);
+tagAs(pick((b) => cx(b) > 520 && cx(b) < 610, (b) => -Math.abs(cx(b) - 565)), d.tags[2], 0);
+
+const CAT = ['#16b2ac', '#f2c534', '#f07a2b', '#d3263a'];
+
+// raw layer: speckle + point cloud on roofs and street
+let speckle = '';
+for (let i = 0; i < 420; i++) {
+  const g = Math.round(22 + r() * 30);
+  speckle += `<rect x="${f(r() * W)}" y="${f(r() * H)}" width="${f(3 + r() * 10)}" height="${f(2 + r() * 6)}" fill="rgb(${g},${g + 4},${g + 12})"/>`;
+}
+let pts = '';
+for (const b of blds) {
+  const n = Math.round((b.w * b.h) / 150);
+  for (let i = 0; i < n; i++) {
+    const x = b.x + 3 + r() * (b.w - 6), y = b.y + 3 + r() * (b.h - 6);
+    pts += `<circle cx="${f(x)}" cy="${f(y)}" r="2.1" fill="${vcol(-S(x, y) * 1.7 + (r() - 0.5) * 3)}"/>`;
+  }
+}
+for (let i = 0; i < 70; i++) {
+  const x = r() * W, y = 190 + r() * 40;
+  pts += `<circle cx="${f(x)}" cy="${f(y)}" r="1.9" fill="${vcol(-S(x, y) * 1.7 + (r() - 0.5) * 3)}"/>`;
+}
+
+// engineering layer: settlement contours (5 and 12 mm) around the trough
+function contour(c: number) {
+  const up: string[] = [], lo: string[] = [];
+  for (let x = 0; x <= W; x += 4) {
+    const a = SMAX * face(x);
+    if (a <= c) continue;
+    const dd = I * Math.sqrt(2 * Math.log(a / c));
+    up.push(`${x} ${f(yt(x) - dd)}`);
+    lo.unshift(`${x} ${f(yt(x) + dd)}`);
+  }
+  return up.length ? `M${up.join('L')}L${lo.join('L')}Z` : '';
+}
+let tunnel = '';
+for (let x = 0; x <= W; x += 6) tunnel += `${x ? 'L' : 'M'}${x} ${f(yt(x))}`;
+let tunnelBuilt = '';
+for (let x = 0; x <= FACE; x += 6) tunnelBuilt += `${x ? 'L' : 'M'}${x} ${f(yt(x))}`;
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+---
+<section class="band band--night dots" aria-labelledby="dots-title">
+  <div class="wrap dots-in">
+    <div class="dots-text">
+      <h2 id="dots-title" class="h2">{d.title}</h2>
+      <p class="lead">{d.lead}</p>
+      <ul class="dots-list">
+        {d.points.map((p) => <li><R t={p} /></li>)}
+      </ul>
+    </div>
+
+    <figure class="dots-fig">
+      <div class="cmp-labels" dir="ltr" aria-hidden="true"><span class="cl-raw">{d.raw}</span><span class="cl-eng">{d.eng}</span></div>
+      <div class="cmp" data-cmp style="--pos: 50%" dir="ltr">
+        <div class="cmp-layer">
+          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+            <rect width={W} height={H} fill="#0a101c" />
+            <g set:html={speckle} />
+            <rect x="0" y="186" width={W} height="48" fill="#121b2e" />
+            {blds.map((b) => <rect x={f(b.x)} y={f(b.y)} width={f(b.w)} height={f(b.h)} fill="#141e33" stroke="#25304a" />)}
+            <g set:html={pts} />
+          </svg>
+        </div>
+        <div class="cmp-layer cmp-top">
+          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+            <rect width={W} height={H} fill="#0d1526" />
+            <rect x="0" y="186" width={W} height="48" fill="#152038" />
+            <path d="M0 210H640" stroke="#2c3956" stroke-dasharray="14 10" />
+            <path d={contour(5)} fill="rgb(242 165 22 / 0.07)" stroke="rgb(242 197 52 / 0.55)" stroke-dasharray="4 4" />
+            <path d={contour(12)} fill="rgb(211 38 58 / 0.08)" stroke="rgb(240 122 43 / 0.7)" stroke-dasharray="4 4" />
+            {blds.map((b) => <rect x={f(b.x)} y={f(b.y)} width={f(b.w)} height={f(b.h)} fill={CAT[b.cat]} fill-opacity="0.82" stroke={b.tag ? '#fff' : '#0d1526'} stroke-width={b.tag ? 2 : 1.5} />)}
+            <path d={tunnel} fill="none" stroke="rgb(255 255 255 / 0.35)" stroke-width="2" stroke-dasharray="6 6" />
+            <path d={tunnelBuilt} fill="none" stroke="#fff" stroke-width="3" />
+            <rect x={FACE - 14} y={f(yt(FACE) - 7)} width="16" height="14" rx="2" fill="#fff" />
+          </svg>
+          <span class="cmp-tunnel" style={`left:${pct(FACE - 72, W)};top:${pct(yt(FACE - 72) + 8, H)}`}>{d.tunnel}</span>
+          {blds.filter((b) => b.tag).map((b) => (
+            <span class:list={['tag', b.row === 0 ? 'tag--up' : 'tag--down']} style={`left:${pct(cx(b), W)};top:${pct(b.row === 0 ? b.y : b.y + b.h, H)}`}>
+              <b class="mono">{b.tag!.id}</b> {b.tag!.text}
+            </span>
+          ))}
+        </div>
+        <input class="cmp-range" type="range" min="0" max="100" value="50" step="0.5" aria-label={d.slider} data-cmp-range />
+        <div class="cmp-handle" aria-hidden="true"><span></span></div>
+      </div>
+      <figcaption class="dots-cap">
+        <div class="dots-legend">
+          <p>{d.catTitle}</p>
+          <ul>{d.cats.map((c, i) => <li><i style={`background:${CAT[i]}`}></i>{c}</li>)}</ul>
+        </div>
+        <p class="note">{d.note}</p>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cmp]').forEach((el) => {
+    const range = el.querySelector<HTMLInputElement>('[data-cmp-range]');
+    if (!range) return;
+    const set = () => el.style.setProperty('--pos', `${range.value}%`);
+    range.addEventListener('input', set);
+    set();
+  });
+</script>
+
+<style>
+  .dots-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+  .dots-text .lead { margin-top: 20px; }
+  .dots-list { list-style: none; display: grid; gap: 14px; margin-top: 28px; color: var(--night-ink-2); }
+  .dots-list li { padding-inline-start: 22px; position: relative; }
+  .dots-list li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 0.6em; width: 8px; height: 8px; border-radius: 50%; background: var(--pom); box-shadow: 0 0 0 4px rgb(211 38 58 / 0.25); }
+  .dots-list :global(strong) { color: #fff; font-weight: 640; }
+
+  .dots-fig { margin: 0; }
+  .cmp { position: relative; aspect-ratio: 640 / 420; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--night-rule); user-select: none; touch-action: pan-y; }
+  .cmp-layer { position: absolute; inset: 0; }
+  .cmp-layer svg { width: 100%; height: 100%; }
+  .cmp-top { clip-path: inset(0 0 0 var(--pos)); }
+  .cmp-labels { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: #fff; }
+  .cmp-labels span { display: inline-flex; align-items: center; gap: 8px; }
+  .cl-raw::before { content: ''; width: 18px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #d3263a, #f2c534, #16b2ac); }
+  .cl-eng::after { content: ''; width: 10px; height: 10px; border-radius: 2px; background: #f07a2b; box-shadow: 13px 0 0 #d3263a; margin-inline-end: 13px; }
+  .cmp-tunnel { position: absolute; transform: translate(-50%, 4px); font-size: 12.5px; color: #fff; background: rgb(13 21 38 / 0.85); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+  .tag { position: absolute; transform: translate(-50%, calc(-100% - 8px)); padding: 4px 8px; border-radius: 4px; background: #fff; color: var(--ink); font-size: 12.5px; line-height: 1.3; white-space: nowrap; box-shadow: 0 4px 14px rgb(0 0 0 / 0.4); }
+  .tag--down { transform: translate(-50%, 8px); }
+  .tag b { font-size: 11.5px; font-weight: 600; margin-inline-end: 4px; }
+  .cmp-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
+  .cmp-handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+  .cmp-handle span { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.45); }
+  .cmp-handle span::before, .cmp-handle span::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; margin-top: -5px; border: 5px solid transparent; }
+  .cmp-handle span::before { left: 7px; border-right: 6px solid var(--ink); border-left: 0; }
+  .cmp-handle span::after { right: 7px; border-left: 6px solid var(--ink); border-right: 0; }
+  .cmp-range:focus-visible + .cmp-handle span { outline: 3px solid var(--saffron); outline-offset: 2px; }
+
+  .dots-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-top: 16px; }
+  .dots-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; color: var(--night-ink-2); }
+  .dots-legend p { color: var(--night-ink); font-weight: 600; }
+  .dots-legend ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .dots-legend li { display: inline-flex; align-items: center; gap: 7px; }
+  .dots-legend i { width: 14px; height: 10px; border-radius: 2px; }
+
+  @media (max-width: 960px) { .dots-in { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) {
+    .tag { font-size: 11px; padding: 3px 6px; }
+    .tag b { font-size: 10.5px; }
+    .cmp-tunnel { display: none; }
+  }
+</style>

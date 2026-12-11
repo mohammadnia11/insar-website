@@ -1,0 +1,54 @@
+---
+import Icon from '../ui/Icon.astro';
+import Logo from '../Logo.astro';
+import { getDict, type Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const c = t.compare;
+---
+<section class="band cmpr" aria-labelledby="cmpr-title">
+  <div class="wrap">
+    <h2 id="cmpr-title" class="h2 cmpr-title">{c.title}</h2>
+    <div class="cmpr-table" role="table" aria-labelledby="cmpr-title">
+      <div class="cmpr-row cmpr-head" role="row">
+        <span role="columnheader"><span class="sr">{lang === 'fa' ? 'موضوع' : 'Topic'}</span></span>
+        <span role="columnheader">{c.a}</span>
+        <span role="columnheader" class="cmpr-us"><Logo lang={lang} class="cmpr-logo" /><span class="sr">{c.b}</span></span>
+      </div>
+      {c.rows.map(([k, a, b]) => (
+        <div class="cmpr-row" role="row">
+          <span role="rowheader" class="cmpr-k">{k}</span>
+          <span role="cell" class="cmpr-a"><span class="cmpr-lab" aria-hidden="true">{c.a}</span>{a}</span>
+          <span role="cell" class="cmpr-b"><span class="cmpr-lab" aria-hidden="true">{c.b}</span><Icon name="check" size={18} stroke={2.4} />{b}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .cmpr-title { margin-bottom: clamp(32px, 4vw, 48px); max-width: 20ch; }
+  .cmpr-table { border-top: 2px solid var(--ink); }
+  .cmpr-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.25fr); border-bottom: 1px solid var(--rule); }
+  .cmpr-row > span { padding: 18px 20px; }
+  .cmpr-head > span { font-size: 15px; font-weight: 640; color: var(--ink-3); align-self: end; padding-block: 18px 14px; }
+  .cmpr-head .cmpr-us { color: var(--lapis); }
+  :global(.cmpr-logo) { height: 26px; color: var(--ink); }
+  .cmpr-k { font-weight: 640; font-stretch: 104%; padding-inline-start: 0 !important; }
+  .cmpr-a { color: var(--ink-3); }
+  .cmpr-b { background: var(--lapis-tint); color: var(--ink); font-weight: 520; display: flex; gap: 10px; align-items: flex-start; }
+  .cmpr-b :global(.ico) { color: var(--lapis); flex: none; margin-top: 3px; }
+  .cmpr-head .cmpr-us { background: var(--lapis-tint); }
+  .cmpr-lab { display: none; }
+  @media (max-width: 760px) {
+    .cmpr-head { display: none; }
+    .cmpr-row { grid-template-columns: minmax(0, 1fr); padding-block: 14px; }
+    .cmpr-row > span { padding: 6px 0; }
+    .cmpr-b { padding: 12px 14px !important; border-radius: var(--r); }
+    .cmpr-lab { display: block; font-size: 13px; font-weight: 600; color: var(--ink-3); margin-bottom: 2px; }
+    .cmpr-b .cmpr-lab { display: none; }
+    .cmpr-a { display: grid; }
+  }
+</style>

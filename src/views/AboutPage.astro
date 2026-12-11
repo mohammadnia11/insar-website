@@ -1,0 +1,115 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import Logo from '../components/Logo.astro';
+import Icon from '../components/ui/Icon.astro';
+import R from '../components/ui/R.astro';
+import { getDict, plain, type Lang } from '../i18n';
+import { SITE } from '../config/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.about;
+const email = plain(SITE.email);
+---
+<Base lang={lang} title={pg.title} description={plain(pg.lead)} current="about">
+  <PageHead title={pg.h1}>
+    <p class="lead ab-lead"><R t={pg.lead} /></p>
+  </PageHead>
+
+  <section class="band" aria-labelledby="story-title">
+    <div class="wrap ab-story">
+      <p class="ab-mission">{pg.mission}</p>
+      <div class="ab-story-text">
+        <h2 id="story-title" class="h3">{pg.storyTitle}</h2>
+        <p><R t={pg.story} /></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--night ab-name" aria-labelledby="name-title">
+    <div class="wrap ab-name-in">
+      <Logo lang={lang} mark dark class="ab-mark" />
+      <div>
+        <h2 id="name-title" class="h2">{pg.name}</h2>
+        <p class="lead">{pg.nameText}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="values-title">
+    <div class="wrap">
+      <h2 id="values-title" class="h2 ab-h">{pg.valuesTitle}</h2>
+      <ul class="ab-values">
+        {pg.values.map(([a, b]) => <li><h3 class="h3">{a}</h3><p>{b}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band band--wash" aria-labelledby="team-title">
+    <div class="wrap">
+      <h2 id="team-title" class="h2 ab-h">{pg.teamTitle}</h2>
+      <ul class="ab-team">
+        {pg.team.map((m) => (
+          <li>
+            <div class="ab-photo" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="30" r="14" /><path d="M14 74c3-15 13-24 26-24s23 9 26 24z" /></svg></div>
+            <h3 class="h3"><R t={m.name} /></h3>
+            <p class="ab-role"><R t={m.role} /></p>
+            <p class="ab-bio"><R t={m.bio} /></p>
+          </li>
+        ))}
+      </ul>
+      <dl class="ab-creds" aria-label={pg.credTitle}>
+        {pg.creds.map(([v, l]) => <div><dt>{l}</dt><dd><R t={v} /></dd></div>)}
+      </dl>
+    </div>
+  </section>
+
+  <section class="band" id="careers" aria-labelledby="careers-title">
+    <div class="wrap ab-careers">
+      <h2 id="careers-title" class="h2">{pg.careersTitle}</h2>
+      <div>
+        <p class="lead"><R t={pg.careersText} /></p>
+        <a class="btn btn--primary" href={`mailto:${email}`}><Icon name="mail" size={18} />{pg.careersCta}</a>
+      </div>
+    </div>
+  </section>
+
+  <FinalCta lang={lang} />
+</Base>
+
+<style>
+  .ab-lead { margin-top: 22px; color: #c3cbdb; }
+  .ab-lead :global(.ph) { color: #fff; }
+  .ab-story { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: start; }
+  .ab-mission { font-size: clamp(28px, 3.2vw, 44px); font-weight: 600; font-stretch: 108%; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+  :global(html[lang='fa']) .ab-mission { font-stretch: 100%; letter-spacing: 0; line-height: 1.5; font-weight: 700; }
+  .ab-story-text { display: grid; gap: 12px; color: var(--ink-2); }
+  .ab-name-in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+  :global(.ab-mark) { height: clamp(140px, 18vw, 240px); }
+  .ab-name .lead { margin-top: 18px; max-width: 58ch; }
+  .ab-h { margin-bottom: clamp(28px, 4vw, 44px); }
+  .ab-values { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(32px, 5vw, 72px); }
+  .ab-values li { display: grid; gap: 10px; padding-block: 26px; border-top: 1px solid var(--rule); }
+  .ab-values p { color: var(--ink-2); max-width: 52ch; }
+  .ab-team { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .ab-team li { display: grid; gap: 8px; align-content: start; }
+  .ab-photo { aspect-ratio: 4 / 3; border-radius: var(--r-lg); background: #e3e8f0; display: grid; place-items: center; margin-bottom: 10px; border: 1.5px dashed var(--rule-2); }
+  .ab-photo svg { width: 34%; fill: #c4ccda; }
+  .ab-role { color: var(--lapis); font-weight: 600; font-size: 15.5px; }
+  .ab-bio { color: var(--ink-2); font-size: 15.5px; }
+  .ab-creds { margin: clamp(40px, 5vw, 64px) 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .ab-creds div { display: flex; flex-direction: column-reverse; gap: 6px; padding-top: 16px; border-top: 2px solid var(--ink); }
+  .ab-creds dd { margin: 0; font-size: 28px; font-weight: 680; font-stretch: 108%; }
+  .ab-creds dt { color: var(--ink-3); font-size: 15px; }
+  .ab-careers { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px clamp(32px, 6vw, 96px); align-items: start; }
+  .ab-careers .btn { margin-top: 24px; }
+  @media (max-width: 900px) {
+    .ab-story, .ab-careers, .ab-name-in { grid-template-columns: minmax(0, 1fr); }
+    .ab-team { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .ab-creds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) { .ab-values, .ab-team { grid-template-columns: minmax(0, 1fr); } }
+</style>

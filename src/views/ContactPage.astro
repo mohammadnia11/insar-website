@@ -1,0 +1,162 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/ui/Icon.astro';
+import R from '../components/ui/R.astro';
+import FormMsg from '../components/ui/FormMsg.astro';
+import { getDict, plain, digits, type Lang } from '../i18n';
+import { SITE } from '../config/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.contact;
+const f = pg.form;
+const e = t.estimator;
+const labels = { apps: e.apps, covers: e.covers, needs: e.needs, details: e.details, unit: e.unit, snapshot: t.cta.primary };
+const days = digits(lang, SITE.snapshot.days);
+const email = plain(SITE.email);
+const phone = plain(SITE.phone);
+---
+<Base lang={lang} title={pg.title} description={pg.lead} current="contact">
+  <PageHead title={pg.h1} lead={pg.lead} />
+
+  <section class="band ct" aria-label={pg.title}>
+    <div class="wrap ct-in">
+      <form class="ct-form" data-form data-endpoint={SITE.formEndpoint} data-contact data-labels={JSON.stringify(labels)} method="post">
+        <input type="hidden" name="form" value="contact" />
+        <div class="ct-scope" data-scope-box hidden>
+          <p class="ct-scope-t">{f.scope}</p>
+          <p class="ct-scope-v" data-scope-text></p>
+          <input type="hidden" name="scope" data-scope-input />
+        </div>
+        <div class="ct-row">
+          <div class="field">
+            <label class="label" for="c-name">{f.name}</label>
+            <input class="input" id="c-name" name="name" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label class="label" for="c-email">{f.email}</label>
+            <input class="input" id="c-email" name="email" type="email" autocomplete="email" required dir="ltr" />
+          </div>
+        </div>
+        <div class="ct-row">
+          <div class="field">
+            <label class="label" for="c-org">{f.org}</label>
+            <input class="input" id="c-org" name="organisation" autocomplete="organization" />
+          </div>
+          <div class="field">
+            <label class="label" for="c-country">{f.country}</label>
+            <input class="input" id="c-country" name="country" autocomplete="country-name" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="c-app">{f.app}</label>
+          <select class="select" id="c-app" name="application">
+            {Object.entries(e.apps).map(([k, v]) => <option value={k}>{v}</option>)}
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="c-site">{f.site}</label>
+          <textarea class="textarea" id="c-site" name="message" rows="5" placeholder={f.sitePh} required></textarea>
+        </div>
+        <div class="field">
+          <label class="label" for="c-file">{f.file}</label>
+          <input class="input ct-file" id="c-file" name="aoi" type="file" accept=".kml,.kmz,.geojson,.json,.zip" />
+          <p class="hint">{f.fileHint}</p>
+        </div>
+        <fieldset class="field">
+          <legend class="label">{f.when}</legend>
+          <div class="seg">
+            {f.whens.map((w, i) => <label><input type="radio" name="when" value={w} checked={i === 1} /><span>{w}</span></label>)}
+          </div>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="consent" required /><span>{f.consent}</span></label>
+        <div class="ct-send">
+          <button class="btn btn--primary" type="submit"><Icon name="send" size={18} />{f.submit}</button>
+        </div>
+        <FormMsg lang={lang} />
+      </form>
+
+      <aside class="ct-side">
+        <div>
+          <h2 class="h3">{pg.nextTitle}</h2>
+          <ol class="ct-next">
+            {pg.next.map(([a, b]) => (
+              <li><p class="ct-when"><R t={a} vars={{ days }} /></p><p>{b}</p></li>
+            ))}
+          </ol>
+        </div>
+        <div class="ct-direct">
+          <h2 class="h3">{pg.detailsTitle}</h2>
+          <ul>
+            <li><Icon name="mail" size={20} /><span><b>{pg.email}</b><a href={`mailto:${email}`} dir="ltr"><R t={SITE.email} /></a></span></li>
+            <li><Icon name="phone" size={20} /><span><b>{pg.phone}</b><a href={`tel:${phone.replace(/\s/g, '')}`} dir="ltr"><R t={SITE.phone} /></a></span></li>
+            <li><Icon name="map-pin" size={20} /><span><b>{pg.address}</b><R t={SITE.address[lang]} /></span></li>
+            <li><Icon name="clock" size={20} /><span><b>{pg.hours}</b><R t={SITE.hours[lang]} /></span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { initForms } from '../scripts/forms';
+  initForms();
+  const form = document.querySelector<HTMLFormElement>('[data-contact]');
+  if (form) {
+    const L = JSON.parse(form.dataset.labels || '{}');
+    const q = new URLSearchParams(location.search);
+    const lang = document.documentElement.lang;
+    const parts: string[] = [];
+    const app = q.get('app');
+    if (app && L.apps[app]) {
+      parts.push(L.apps[app]);
+      (form.elements.namedItem('application') as HTMLSelectElement).value = app;
+    }
+    const area = parseFloat(q.get('area') || '');
+    if (!isNaN(area)) parts.push(`${new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-GB', { maximumFractionDigits: 1 }).format(area)} ${L.unit}`);
+    const cover = q.get('cover'); if (cover && L.covers[cover]) parts.push(L.covers[cover]);
+    const need = q.get('need');
+    if (need && L.needs[need]) parts.push(L.needs[need]);
+    if (need === 'snapshot') parts.push(L.snapshot);
+    const detail = q.get('detail'); if (detail && L.details[detail]) parts.push(L.details[detail]);
+    if (parts.length) {
+      const box = form.querySelector<HTMLElement>('[data-scope-box]')!;
+      const text = parts.join(lang === 'fa' ? '، ' : ', ');
+      box.hidden = false;
+      form.querySelector<HTMLElement>('[data-scope-text]')!.textContent = text;
+      form.querySelector<HTMLInputElement>('[data-scope-input]')!.value = text;
+    }
+  }
+</script>
+
+<style>
+  .ct-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+  .ct-form { display: grid; gap: 22px; padding: clamp(24px, 3vw, 40px); border-radius: 16px; border: 1px solid var(--rule); box-shadow: var(--shadow); background: #fff; }
+  .ct-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .ct-form legend { padding: 0; margin-bottom: 9px; }
+  .ct-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .ct-scope { padding: 14px 16px; border-radius: var(--r); background: var(--lapis-tint); border: 1px solid #c9d4f3; }
+  .ct-scope[hidden] { display: none; }
+  .ct-scope-t { font-size: 13.5px; font-weight: 640; color: var(--lapis); }
+  .ct-scope-v { margin-top: 4px; font-weight: 560; }
+  .ct-file { padding: 10px; }
+  .ct-form .seg { display: flex; flex-wrap: wrap; }
+  .ct-send { display: flex; gap: 12px; align-items: center; }
+  .ct-side { display: grid; gap: 40px; }
+  .ct-next { list-style: none; margin-top: 18px; display: grid; gap: 0; border-inline-start: 2px solid var(--turq); }
+  .ct-next li { position: relative; padding: 0 0 22px; padding-inline-start: 22px; color: var(--ink-2); }
+  .ct-next li::before { content: ''; position: absolute; inset-inline-start: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--turq); }
+  .ct-when { font-weight: 640; color: var(--ink); }
+  .ct-direct ul { list-style: none; display: grid; gap: 18px; margin-top: 18px; }
+  .ct-direct li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .ct-direct li :global(.ico) { color: var(--lapis); margin-top: 3px; }
+  .ct-direct li span { display: grid; gap: 2px; color: var(--ink-2); }
+  .ct-direct b { font-size: 14px; color: var(--ink-3); font-weight: 600; }
+  .ct-direct a { color: var(--ink); font-weight: 560; text-decoration: none; justify-self: start; }
+  .ct-direct a:hover { text-decoration: underline; }
+  @media (max-width: 960px) { .ct-in { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .ct-row { grid-template-columns: minmax(0, 1fr); } }
+</style>

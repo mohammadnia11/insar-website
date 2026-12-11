@@ -1,0 +1,203 @@
+---
+import Icon from '../ui/Icon.astro';
+import Logo from '../Logo.astro';
+import R from '../ui/R.astro';
+import { rng, vcol } from '../../lib/plates';
+import { getDict, fmt, type Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const p = t.platform;
+const m = p.mock;
+const f = (n: number) => +n.toFixed(1);
+const r = rng(404);
+
+/* Corridor map: a rail line across the frame, km 0 at the left */
+const W = 640, H = 300;
+const cx = (u: number) => 24 + u * 592;
+const cy = (u: number) => 236 - 150 * u + 34 * Math.sin(u * 7.2) * (1 - u * 0.4);
+const settle = (u: number) => -26 * Math.exp(-(((u - 0.167) / 0.022) ** 2)) - 9 * Math.exp(-(((u - 0.605) / 0.03) ** 2));
+let corridor = '';
+for (let u = 0; u <= 1.0001; u += 0.01) corridor += `${u ? 'L' : 'M'}${f(cx(u))} ${f(cy(u))}`;
+let pts = '';
+for (let i = 0; i < 560; i++) {
+  const u = r();
+  const off = (r() - 0.5) * 22;
+  const v = settle(u) + (r() - 0.5) * 3;
+  pts += `<circle cx="${f(cx(u) + off * 0.4)}" cy="${f(cy(u) + off)}" r="1.9" fill="${vcol(v)}"/>`;
+}
+let bg = '';
+for (let i = 0; i < 260; i++) {
+  const x = r() * W, y = r() * H;
+  bg += `<circle cx="${f(x)}" cy="${f(y)}" r="1.4" fill="${vcol((r() - 0.5) * 5)}" opacity=".55"/>`;
+}
+let contours = '';
+for (let k = 0; k < 7; k++) {
+  let d = '';
+  for (let x = 0; x <= W; x += 16) d += `${x ? 'L' : 'M'}${x} ${f(30 + k * 42 + 14 * Math.sin(x / 70 + k))}`;
+  contours += `<path d="${d}"/>`;
+}
+const hot = { x: f(cx(0.167)), y: f(cy(0.167)) };
+const cut = { x: f(cx(0.605)), y: f(cy(0.605)) };
+const brg = { x: f(cx(0.8)), y: f(cy(0.8)) };
+
+/* Chart: vertical displacement at km 14.4, crossing the −8 mm limit in the last 60 days */
+const CW = 640, CH = 150, ml = 40, mr = 12, mt = 14, mb = 26;
+const X = (u: number) => ml + u * (CW - ml - mr);
+const Y = (v: number) => mt + ((2 - v) / 14) * (CH - mt - mb);
+let series = '';
+for (let i = 0; i <= 45; i++) {
+  const u = i / 45;
+  const v = -3.2 * u - (u > 0.72 ? 95 * (u - 0.72) ** 2 : 0) + Math.sin(u * 19) * 0.5 + (r() - 0.5) * 0.9;
+  series += `<circle cx="${f(X(u))}" cy="${f(Y(v))}" r="2.6" fill="${v < -8 ? '#d3263a' : '#16b2ac'}"/>`;
+}
+const yTicks = [0, -4, -8, -12];
+const num = (v: number) => (lang === 'fa' ? fmt('fa', v) : String(v).replace('-', '−'));
+const year = (y: number) => fmt(lang, y, { useGrouping: false });
+const lv = { high: 'var(--pom)', mid: 'var(--saffron)', ok: 'var(--turq)' } as const;
+const fIcons = ['map', 'bell', 'code', 'file-text'] as const;
+---
+<section class="band pf" aria-labelledby="pf-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="pf-title" class="h2">{p.title}</h2>
+      <p class="lead">{p.lead}</p>
+    </div>
+
+    <figure class="pf-fig">
+      <div class="app" role="img" aria-label={`${t.common.illustrative}: ${m.project}. ${m.alerts}: ${m.alertItems.map((a) => `${a.title}, ${a.text}`).join('; ')}.`}>
+        <div class="app-bar" aria-hidden="true">
+          <span class="app-brand"><Logo lang={lang} mark dark class="app-mark" /><R t={m.app} /></span>
+          <span class="app-proj">{m.project}</span>
+          <span class="app-upd"><i></i>{m.updated}</span>
+        </div>
+        <div class="app-body" aria-hidden="true">
+          <aside class="app-side">
+            <p class="app-h">{m.layers}</p>
+            <ul class="app-layers">
+              {m.layerItems.map((l, i) => <li class:list={{ on: i === 0 || i === 3 || i === 4 }}><i></i>{l}</li>)}
+            </ul>
+            <div class="app-scale">
+              <span>{t.explorer.legendVel}</span>
+              <b></b>
+              <span class="app-ticks"><em>{num(-40)}</em><em>0</em><em>{num(20)}</em></span>
+            </div>
+          </aside>
+          <div class="app-main">
+            <svg class="app-map" viewBox={`0 0 ${W} ${H}`}>
+              <rect width={W} height={H} fill="#0b1221" />
+              <g fill="none" stroke="#17213a" stroke-width="1" set:html={contours} />
+              <g set:html={bg} />
+              <path d={corridor} fill="none" stroke="#2a3654" stroke-width="12" stroke-linecap="round" />
+              <path d={corridor} fill="none" stroke="#5d6a88" stroke-width="1.2" stroke-dasharray="6 4" />
+              <g set:html={pts} />
+              <circle cx={hot.x} cy={hot.y} r="17" fill="none" stroke="#fff" stroke-width="2" />
+              <circle cx={hot.x} cy={hot.y} r="25" fill="none" stroke="rgb(255 255 255 / 0.4)" />
+              <circle cx={cut.x} cy={cut.y} r="14" fill="none" stroke="#f2a516" stroke-width="1.6" stroke-dasharray="3 3" />
+              <rect x={brg.x - 5} y={brg.y - 5} width="10" height="10" fill="none" stroke="#fff" stroke-width="1.5" />
+              <text x={hot.x + 30} y={hot.y - 14} class="mlab">km 14.4</text>
+              <text x={cut.x + 20} y={cut.y + 26} class="mlab">km 52.0</text>
+              <text x={brg.x + 12} y={brg.y + 18} class="mlab">B-07</text>
+            </svg>
+            <div class="app-chart">
+              <p class="app-h">{m.chart}</p>
+              <svg viewBox={`0 0 ${CW} ${CH}`}>
+                {yTicks.map((v) => (
+                  <g>
+                    <line x1={ml} x2={CW - mr} y1={f(Y(v))} y2={f(Y(v))} stroke={v === 0 ? '#3a4664' : '#1d2740'} />
+                    <text x={ml - 8} y={f(Y(v) + 4)} text-anchor="end" class="clab">{num(v)}</text>
+                  </g>
+                ))}
+                <line x1={ml} x2={CW - mr} y1={f(Y(-8))} y2={f(Y(-8))} stroke="#d3263a" stroke-dasharray="6 4" stroke-width="1.5" />
+                <text x={CW - mr} y={f(Y(-8) - 6)} text-anchor="end" class="clab clab--lim">{m.limit}</text>
+                <g set:html={series} />
+                <text x={X(0)} y={CH - 6} class="clab">{year(2025)}</text>
+                <text x={X(0.62)} y={CH - 6} class="clab" text-anchor="middle">{year(2026)}</text>
+              </svg>
+            </div>
+          </div>
+          <aside class="app-alerts">
+            <p class="app-h">{m.alerts}<span class="app-count">{fmt(lang, 3)}</span></p>
+            <ul>
+              {m.alertItems.map((a) => (
+                <li style={`--lv:${lv[a.level as keyof typeof lv]}`}>
+                  <b>{a.title}</b>
+                  <span>{a.text}</span>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
+      </div>
+      <figcaption class="note pf-note">{t.common.illustrative}</figcaption>
+    </figure>
+
+    <ul class="pf-feats">
+      {p.features.map((it, i) => (
+        <li>
+          <span class="pf-ico"><Icon name={fIcons[i]} size={22} /></span>
+          <h3 class="h3">{it.title}</h3>
+          <p>{it.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .pf-fig { margin: 0; }
+  .app { border-radius: 14px; overflow: hidden; background: #0d1526; color: var(--night-ink); border: 1px solid #1d2742; box-shadow: 0 30px 60px -30px rgb(12 20 36 / 0.55), 0 0 0 6px #e9edf4; font-size: 13.5px; line-height: 1.4; }
+  .app-bar { display: flex; align-items: center; gap: 20px; padding: 10px 16px; background: #0a101c; border-bottom: 1px solid #1d2742; }
+  .app-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 640; color: #fff; }
+  .app-brand :global(.app-mark) { height: 20px; }
+  .app-brand :global(.ph) { color: #fff; }
+  .app-proj { color: var(--night-ink-2); padding-inline-start: 20px; border-inline-start: 1px solid #27324c; }
+  .app-upd { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--night-ink-2); }
+  .app-upd i { width: 8px; height: 8px; border-radius: 50%; background: #4ac48a; box-shadow: 0 0 0 3px rgb(74 196 138 / 0.2); }
+  .app-body { display: grid; grid-template-columns: 190px minmax(0, 1fr) 250px; min-height: 0; }
+  .app-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 640; color: var(--night-ink-2); margin-bottom: 10px; }
+  .app-side { padding: 16px 14px; border-inline-end: 1px solid #1d2742; display: flex; flex-direction: column; gap: 6px; }
+  .app-layers { list-style: none; display: grid; gap: 4px; }
+  .app-layers li { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 5px; color: var(--night-ink-2); }
+  .app-layers li i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid #3c4866; flex: none; }
+  .app-layers li.on { color: #fff; background: #16203a; }
+  .app-layers li.on i { background: var(--lapis-light); border-color: var(--lapis-light); box-shadow: inset 0 0 0 2px #16203a; }
+  .app-scale { margin-top: auto; padding-top: 16px; display: grid; gap: 6px; font-size: 12px; color: var(--night-ink-2); }
+  .app-scale b { height: 8px; border-radius: 2px; background: linear-gradient(90deg, #7a0e26, #d3263a, #f07a2b, #f2c534, #4ac48a, #16b2ac, #3c78e2, #2c40b0); direction: ltr; }
+  .app-ticks { display: flex; justify-content: space-between; direction: ltr; }
+  .app-ticks em { font-style: normal; }
+  .app-main { display: grid; grid-template-rows: auto auto; min-width: 0; }
+  .app-map { width: 100%; height: auto; direction: ltr; }
+  .app-map .mlab { font: 600 12px var(--font); fill: #fff; }
+  .app-chart { padding: 12px 16px 10px; border-top: 1px solid #1d2742; }
+  .app-chart svg { width: 100%; height: auto; direction: ltr; }
+  .app-chart .clab { font: 11px var(--font); fill: var(--night-ink-2); }
+  :global(html[lang='fa']) .app-chart .clab { font-family: var(--font-fa); }
+  .app-chart .clab--lim { fill: #f0707f; }
+  .app-alerts { padding: 16px 14px; border-inline-start: 1px solid #1d2742; }
+  .app-count { min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pom); color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
+  .app-alerts ul { list-style: none; display: grid; gap: 8px; }
+  .app-alerts li { display: grid; gap: 3px; padding: 10px 12px; border-radius: 6px; background: #121b30; border-inline-start: 3px solid var(--lv); }
+  .app-alerts b { color: #fff; font-weight: 600; }
+  .app-alerts span { color: var(--night-ink-2); font-size: 12.5px; }
+  .pf-note { margin-top: 14px; }
+
+  .pf-feats { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: clamp(40px, 5vw, 64px); }
+  .pf-feats li { display: grid; gap: 10px; align-content: start; }
+  .pf-ico { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--lapis-tint); color: var(--lapis); margin-bottom: 4px; }
+  .pf-feats p { color: var(--ink-2); font-size: 16px; }
+
+  @media (max-width: 1100px) {
+    .app-body { grid-template-columns: minmax(0, 1fr) 240px; }
+    .app-side { display: none; }
+  }
+  @media (max-width: 960px) { .pf-feats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    .app-body { grid-template-columns: minmax(0, 1fr); }
+    .app-alerts { border-inline-start: 0; border-top: 1px solid #1d2742; }
+    .app-proj { display: none; }
+    .app { box-shadow: 0 20px 40px -24px rgb(12 20 36 / 0.55); }
+  }
+  @media (max-width: 520px) { .pf-feats { grid-template-columns: minmax(0, 1fr); } .app-upd { font-size: 12px; } }
+</style>

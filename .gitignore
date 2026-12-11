@@ -1,0 +1,22 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+
+# local preview copies and logs
+preview/
+*.log
+npm-debug.log*
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+
+# editor / OS
+.DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json
