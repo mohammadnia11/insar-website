@@ -184,7 +184,7 @@ attention, pomegranate marks what moves.
 **The Ramp Rule.** Blue to turquoise means stable, saffron means watch, pomegranate means
 moving. Never use pomegranate for decoration or for a call to action.
 
-**The Sector Key Rule.** The industries cross-section is a grey line plate until a sector is chosen;
+**The Sector Key Rule.** The industries cross-section is a 3D block diagram (oblique: the ground top recedes by (24, -30), lit from the upper left; buildings, houses, bridge and train are boxes; measured points spread over the depth) drawn as a grey line plate until a sector is chosen;
 colour is the selection. The chosen stretch develops into full colour (coloured strata under a soft-edged
 mask, objects in their own colours), the satellite flies along its dotted orbit to look sideways at it,
 a turquoise radar beam follows the terrain, the ground line and zone bar take the sector colour, and

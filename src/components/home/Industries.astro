@@ -1,6 +1,6 @@
 ---
 import Icon from '../ui/Icon.astro';
-import { vcol } from '../../lib/plates';
+import { vcol, rng } from '../../lib/plates';
 import { getDict, digits, type Lang } from '../../i18n';
 
 interface Props { lang: Lang; heading?: boolean }
@@ -154,6 +154,91 @@ const draw: Record<Sector, (p: Pal) => string> = {
     tuft([[1062, 240], [1108, 240], [1172, 240]], p),
 };
 
+/* ---- 3D: the plate is a block diagram. The top of the ground recedes up and to the right by D,
+   lit from the upper left; buildings, houses, the bridge and the train become boxes. */
+const D = [24, -30] as const;
+const hex2 = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a: string, b: string, k: number) => {
+  const A = hex2(a), B = hex2(b);
+  return '#' + A.map((c, i) => Math.round(c + (B[i] - c) * k).toString(16).padStart(2, '0')).join('');
+};
+/** the surface as a polyline (absolute M, L, H, V and C only) */
+function sample(d: string) {
+  const tok = d.match(/[MLHVC]|-?\d*\.?\d+/g)!;
+  const out: [number, number][] = [];
+  let i = 0, cx = 0, cy = 0, cmd = '';
+  const num = () => +tok[i++];
+  while (i < tok.length) {
+    if (/[MLHVC]/.test(tok[i])) cmd = tok[i++];
+    if (cmd === 'M' || cmd === 'L') { cx = num(); cy = num(); out.push([cx, cy]); }
+    else if (cmd === 'H') { cx = num(); out.push([cx, cy]); }
+    else if (cmd === 'V') { cy = num(); out.push([cx, cy]); }
+    else if (cmd === 'C') {
+      const x1 = num(), y1 = num(), x2 = num(), y2 = num(), x3 = num(), y3 = num();
+      for (let n = 1; n <= 10; n++) {
+        const t = n / 10, u = 1 - t;
+        out.push([u * u * u * cx + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * cy + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]);
+      }
+      cx = x3; cy = y3;
+    }
+  }
+  return out;
+}
+const PL = sample(surface);
+const back = 'M' + PL.map(([x, y]) => `${f(x + D[0])} ${f(y + D[1])}`).join('L');
+/** the receding top of the ground between x0 and x1, painted left to right; faces turned away get the cut-face colour */
+const tops = (x0: number, x1: number, top: string, cut: string) => {
+  let out = '', run = '', fill = '';
+  for (let j = 0; j < PL.length - 1; j++) {
+    const [ax, ay] = PL[j], [bx, by] = PL[j + 1];
+    if (bx < x0 || ax > x1 || (bx === ax && by === ay)) continue;
+    const front = (bx - ax) * D[1] - (by - ay) * D[0] < 0;
+    let c = cut;
+    if (front) {
+      const len = Math.hypot(bx - ax, by - ay);
+      const lit = ((by - ay) / len) * -0.45 + ((ax - bx) / len) * -0.89; // normal against light from the upper left
+      c = mix(top, '#5a6478', Math.round(Math.max(0, 0.89 - lit) * 6) / 22);
+    }
+    const q = `M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}L${f(bx + D[0])} ${f(by + D[1])}L${f(ax + D[0])} ${f(ay + D[1])}Z`;
+    if (c !== fill && run) { out += `<path d="${run}" fill="${fill}" stroke="${fill}" stroke-width=".6" stroke-linejoin="round"/>`; run = ''; }
+    fill = c; run += q;
+  }
+  if (run) out += `<path d="${run}" fill="${fill}" stroke="${fill}" stroke-width=".6" stroke-linejoin="round"/>`;
+  return out;
+};
+const sideFace = (p: Pal, top: string) => `<path d="M1200 240L${1200 + D[0]} ${240 + D[1]}V380H1200Z" fill="${mix(top === MONO_TOP ? p.s1 : top, '#5a6478', 0.18)}"/>`;
+const MONO_TOP = '#fbfcfd';
+const TOP: Record<Sector, string> = { dams: '#cfe3ae', mining: '#ecd39f', transport: '#d6e4b8', cities: '#dedad3', finance: '#d6e4b8', water: '#cde3a4', energy: '#e6dcb0' };
+/** a box: its top and right side for a front rectangle x, y, w, h, receding by k of D */
+const box = (x: number, y: number, w: number, h: number, k: number, fill: string, edge: string, mono: boolean) => {
+  const dx = f(D[0] * k), dy = f(D[1] * k);
+  const top = mono ? '#ffffff' : mix(fill, '#ffffff', 0.35), side = mono ? '#e6eaf0' : mix(fill, '#0c1424', 0.28);
+  return `<path d="M${x + w} ${y}V${y + h}l${dx} ${dy}V${f(y + dy)}Z" fill="${side}" stroke="${edge}" stroke-width="1.1" stroke-linejoin="round"/>` +
+    `<path d="M${x} ${y}H${x + w}l${dx} ${dy}H${f(x + dx)}Z" fill="${top}" stroke="${edge}" stroke-width="1.1" stroke-linejoin="round"/>`;
+};
+const solid: Record<Sector, (p: Pal) => string> = {
+  dams: (p) => `<path d="M50 168H157l${D[0]} ${D[1]}H${50 + D[0]}Z" fill="${p.water}" fill-opacity=".9"/><path d="M84 152h40M110 144h30" stroke="${p.ripple}" stroke-width="1.3" stroke-linecap="round"/>`,
+  mining: (p) => box(292, 285, 15, 8, 0.3, p.truck, p.edge, p === MONO),
+  transport: (p) =>
+    `<path d="M512 246H588l${D[0]} ${D[1]}H${512 + D[0]}Z" fill="${p.water}"/>` +
+    box(492, 219, 112, 5, 1, p === MONO ? '#f7f8fa' : '#a7b0bf', p.ln, p === MONO) +
+    box(446, 207, 23, 13, 0.35, p.train, p.edge, p === MONO) + box(471, 207, 20, 13, 0.35, p.train, p.edge, p === MONO),
+  cities: (p) => blocks.map(([x, top, w], i) => box(x, top, w, 240 - top, 0.75, p.blocks[i], p.edge, p === MONO)).join(''),
+  finance: (p) =>
+    houses
+      .map((x) => {
+        const dx = f(D[0] * 0.6), dy = f(D[1] * 0.6), mono = p === MONO;
+        const roofL = mono ? '#f6f8fa' : mix(p.roof, '#ffffff', 0.25), roofR = mono ? '#e3e7ed' : mix(p.roof, '#0c1424', 0.22);
+        const wallS = mono ? '#e6eaf0' : mix(p.wall, '#0c1424', 0.14);
+        return `<path d="M${x + 22} 222V240l${dx} ${dy}V${f(222 + dy)}Z" fill="${wallS}" stroke="${p.ln}" stroke-width="1.1" stroke-linejoin="round"/>` +
+          `<path d="M${x - 3} 223L${x + 11} 210l${dx} ${dy}L${f(x - 3 + dx)} ${f(223 + dy)}Z" fill="${roofL}" stroke="${p.ln}" stroke-width="1.1" stroke-linejoin="round"/>` +
+          `<path d="M${x + 11} 210L${x + 25} 223l${dx} ${dy}L${f(x + 11 + dx)} ${f(210 + dy)}Z" fill="${roofR}" stroke="${p.ln}" stroke-width="1.1" stroke-linejoin="round"/>`;
+      })
+      .join(''),
+  water: (p) => box(951, 236, 18, 15, 0.3, p.well, p.ln, p === MONO),
+  energy: () => '',
+};
+
 /* The colour layers fade in over each stretch with soft edges. */
 const FEATHER = 30;
 const masks = order
@@ -163,7 +248,7 @@ const masks = order
     return (
       `<linearGradient id="ind-mg-${k}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="0" x2="${x0 + w}" y2="0">` +
       `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${e}" stop-color="#fff"/><stop offset="${1 - e}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
-      `<mask id="ind-m-${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="380"><rect x="${x0}" y="0" width="${w}" height="380" fill="url(#ind-mg-${k})"/></mask>`
+      `<mask id="ind-m-${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="1240" height="380"><rect x="${x0}" y="0" width="${w}" height="380" fill="url(#ind-mg-${k})"/></mask>`
     );
   })
   .join('');
@@ -197,15 +282,26 @@ for (let x = 898; x <= 1024; x += 14) P.water.push([x, f(dipW(x)), f(-38 * Math.
 for (let x = 1044; x <= 1196; x += 14) P.energy.push([x, 240, f(14 * Math.exp(-(((x - 1115) / 50) ** 2)) - 1)]);
 P.government = Object.values(P).flat();
 for (const k in P) P[k].sort((a, b) => a[0] - b[0]);
+/* in the block every point also has neighbours further back on the same ground: [x, y, v, depth 0..1] */
+const P3: Record<string, [number, number, number, number][]> = {};
+for (const k in P) {
+  const jit = rng(k.length * 97);
+  P3[k] = P[k]
+    .flatMap(([x, y, v]): [number, number, number, number][] => {
+      const flatCity = x > 624 && x < 800 && y === 240;
+      return (flatCity ? [0] : [0, 0.45, 0.85]).map((t) => [f(x + D[0] * t + (t ? (jit() - 0.5) * 8 : 0)), f(y + D[1] * t), f(v * (1 - 0.15 * t)), t]);
+    })
+    .sort((a, b) => a[0] - b[0]);
+}
 
 /* Each stretch gets a reading for its fastest point, pinned above the drawing. */
 const TAG_Y: Record<string, number> = { dams: 120, mining: 206, transport: 186, cities: 104, finance: 184, water: 206, energy: 200, government: 206 };
 const fmtV = (v: number) => digits(lang, `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v))} ${ind.unit}`);
 const CH = 7.35; // advance of Martian Mono at 10.5px, measured in the browser
 const dots = (k: string) => {
-  const pts = P[k];
-  const step = Math.min(34, 760 / pts.length);
-  const peak = pts.reduce((m, p) => (Math.abs(p[2]) > Math.abs(m[2]) ? p : m));
+  const pts = P3[k];
+  const step = Math.min(30, 900 / pts.length);
+  const peak = P[k].reduce((m, p) => (Math.abs(p[2]) > Math.abs(m[2]) ? p : m));
   const [px, py, pv] = peak;
   const label = fmtV(pv);
   const w = Math.round(33 + label.length * CH), ty = TAG_Y[k];
@@ -213,7 +309,7 @@ const dots = (k: string) => {
   const tagDelay = Math.round(pts.length * step + 200);
   return (
     `<circle class="ping" cx="${px}" cy="${py}" r="4.6" fill="none" stroke="${vcol(pv)}" stroke-width="2"/>` +
-    pts.map(([x, y, v], i) => `<circle class="pt" cx="${x}" cy="${y}" r="4.6" fill="${vcol(v)}" stroke="#fff" stroke-width="1.6" style="--d:${Math.round(i * step)}ms"/>`).join('') +
+    pts.map(([x, y, v, t], i) => `<circle class="pt" cx="${x}" cy="${y}" r="${f(4.6 - 1.3 * t)}" fill="${vcol(v)}" stroke="#fff" stroke-width="${f(1.6 - 0.5 * t)}" style="--d:${Math.round(i * step)}ms"/>`).join('') +
     `<g class="tag" style="--d:${tagDelay}ms"><path d="M${px} ${ty + 10}V${py - 7}" stroke="#0c1424" stroke-width="1.2"/>` +
     `<rect x="${f(cx - w / 2)}" y="${ty - 11}" width="${w}" height="22" rx="11" fill="#0c1424"/>` +
     `<circle cx="${f(cx - w / 2 + 12)}" cy="${ty}" r="4.2" fill="${vcol(pv)}"/>` +
@@ -246,7 +342,7 @@ const ids = [...order, 'government'];
     </div>
 
     <div class="ind-scene">
-      <svg viewBox="0 0 1200 380" direction="ltr" aria-hidden="true">
+      <svg viewBox="0 0 1226 380" direction="ltr" aria-hidden="true">
         <defs>
           <clipPath id="ind-ground"><path d={soil} /></clipPath>
           <Fragment set:html={patterns(MONO) + patterns(COL) + masks} />
@@ -281,8 +377,15 @@ const ids = [...order, 'government'];
           </g>
         ))}
 
-        <g set:html={order.map((k) => draw[k](MONO)).join('')} />
-        {order.map((k) => <g class:list={['lit', { on: k === first }]} data-k={k} set:html={draw[k](COL)} />)}
+        {/* the top of the ground, receding */}
+        <g set:html={tops(0, 1200, MONO_TOP, MONO.s0) + sideFace(MONO, MONO_TOP)} />
+        {order.map((k) => (
+          <g class:list={['lit', { on: k === first }]} data-k={k} mask={`url(#ind-m-${k})`} set:html={tops(X[k][0] - FEATHER, X[k][1] + FEATHER, TOP[k], COL.s0) + (k === 'energy' ? sideFace(COL, TOP.energy) : '')} />
+        ))}
+        <path d={back} fill="none" stroke="#b7bfcb" stroke-width="1" stroke-linejoin="round" />
+
+        <g set:html={order.map((k) => solid[k](MONO) + draw[k](MONO)).join('')} />
+        {order.map((k) => <g class:list={['lit', { on: k === first }]} data-k={k} set:html={solid[k](COL) + draw[k](COL)} />)}
 
         <path d={surface} fill="none" stroke="#566177" stroke-width="1.5" stroke-linejoin="round" />
         {order.map((k) => <path class:list={['fp', { on: k === first }]} data-k={k} d={part(k)} style={vars(k)} />)}
