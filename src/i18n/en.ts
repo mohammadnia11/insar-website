@@ -187,6 +187,8 @@ const en = {
     title: 'Built for the ground your assets stand on',
     lead: 'Choose a sector to see what we measure there.',
     labels: { challenge: 'The problem', measure: 'What we measure', outputs: 'What you receive', cadence: 'Typical update' },
+    key: 'Measured velocity',
+    unit: 'mm/yr',
     items: [
       {
         id: 'transport',

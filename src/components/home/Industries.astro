@@ -1,7 +1,7 @@
 ---
 import Icon from '../ui/Icon.astro';
 import { vcol } from '../../lib/plates';
-import { getDict, type Lang } from '../../i18n';
+import { getDict, digits, type Lang } from '../../i18n';
 
 interface Props { lang: Lang; heading?: boolean }
 const { lang, heading = true } = Astro.props;
@@ -9,8 +9,10 @@ const t = getDict(lang);
 const ind = t.industries;
 const f = (n: number) => +n.toFixed(1);
 
-/* A coloured geological cross-section through one landscape, one sector per stretch.
-   The ground profile is continuous: each sector continues the path where the previous one ended. */
+/* One landscape in cross-section, one sector per stretch, printed as a grey line plate.
+   Choosing a sector lights its stretch up in colour, flies the satellite over it, points the
+   radar beam at it and plots the points we measure there. The ground profile is continuous:
+   each sector continues the path where the previous one ended. */
 const dipW = (x: number) => 240 + 12 * Math.exp(-(((x - 960) / 34) ** 2));
 const seg = {
   dams: { start: [0, 128], d: 'C30 128 40 150 60 196C75 228 120 232 150 236L162 158H172L205 240H212' },
@@ -22,22 +24,164 @@ const seg = {
   energy: { start: [1030, 240], d: 'H1200' },
 } as const;
 const order = ['dams', 'mining', 'transport', 'cities', 'finance', 'water', 'energy'] as const;
+type Sector = (typeof order)[number];
 const surface = `M0 128${order.map((k) => seg[k].d).join('')}`;
 const soil = `${surface}V380H0Z`;
+const part = (k: Sector) => `M${seg[k].start.join(' ')}${seg[k].d}`;
+const X: Record<Sector, [number, number]> = {
+  dams: [0, 212], mining: [212, 416], transport: [416, 624], cities: [624, 800], finance: [800, 890], water: [890, 1030], energy: [1030, 1200],
+};
 
-/* Sector colour key, shared by the tabs, the scene and the panels.
+/* Sector key, shared by the tabs, the scene and the panels.
    c = fill, tx = text on white, on = text on the fill (all pairs at least 4.5:1). */
-const KEY: Record<string, { c: string; tx: string; on: string; x?: [number, number] }> = {
-  transport: { c: '#1f3c98', tx: '#1f3c98', on: '#fff', x: [416, 624] },
-  water: { c: '#0a7a78', tx: '#0a7a78', on: '#fff', x: [890, 1030] },
-  cities: { c: '#3a5fd6', tx: '#3a5fd6', on: '#fff', x: [624, 800] },
-  dams: { c: '#17709b', tx: '#17709b', on: '#fff', x: [0, 212] },
-  mining: { c: '#f2a516', tx: '#8a5600', on: '#0c1424', x: [212, 416] },
-  energy: { c: '#c4501b', tx: '#b3481a', on: '#fff', x: [1030, 1200] },
-  finance: { c: '#7a3fa0', tx: '#7a3fa0', on: '#fff', x: [800, 890] },
+const KEY: Record<string, { c: string; tx: string; on: string }> = {
+  transport: { c: '#1f3c98', tx: '#1f3c98', on: '#fff' },
+  water: { c: '#0a7a78', tx: '#0a7a78', on: '#fff' },
+  cities: { c: '#3a5fd6', tx: '#3a5fd6', on: '#fff' },
+  dams: { c: '#17709b', tx: '#17709b', on: '#fff' },
+  mining: { c: '#f2a516', tx: '#8a5600', on: '#0c1424' },
+  energy: { c: '#c4501b', tx: '#b3481a', on: '#fff' },
+  finance: { c: '#7a3fa0', tx: '#7a3fa0', on: '#fff' },
   government: { c: '#0c1424', tx: '#0c1424', on: '#fff' },
 };
 const vars = (id: string) => `--c:${KEY[id].c};--tx:${KEY[id].tx};--on:${KEY[id].on}`;
+
+/* Two palettes for the same drawing: the grey plate everyone sees, and the colour it takes when lit. */
+const MONO = {
+  id: 'm',
+  s0: '#f5f7fa', s1: '#eff2f6', clay: '#d3d9e2', s2: '#e9edf2', grav: '#c3cbd6', s3: '#e1e6ed', rock: '#cbd2dc', sb: '#d0d6df',
+  edge: '#8590a4', ln: '#97a1b3', ripple: '#cbd3de', water: '#edf1f6',
+  dam: '#f7f8fa', bench: '#9fa9ba', dump: '#f4f6f9', dumpLn: '#97a1b3', truck: '#fff',
+  emb: '#f4f6f9', embLn: '#97a1b3', pier: '#a9b2c0', steel: '#f7f8fa', train: '#fff', trainWin: '#cbd2dc',
+  blocks: ['#fff', '#fff', '#fff', '#fff', '#fff'], win: '#d6dce5', tunnel: '#eaedf2', metro: '#fff',
+  wall: '#fff', roof: '#eef1f5', door: '#cbd2dc', crack: '#97a1b3',
+  aquifer: '#e5eaf0', aqOp: '1', aqLn: '#c3cbd6', crops: '#b0b9c6', well: '#fff',
+  gas: '#edf0f4', gasLn: '#b0b9c6', flag: '#b0b9c6', tuft: '#bac2ce',
+};
+const COL: typeof MONO = {
+  id: 'c',
+  s0: '#f6e3b5', s1: '#efc9a0', clay: '#dcb084', s2: '#cbe8e0', grav: '#8fcabe', s3: '#ddd5ec', rock: '#c4b8e2', sb: 'rgba(12,20,36,.14)',
+  edge: '#0c1424', ln: '#37435a', ripple: 'rgba(255,255,255,.7)', water: 'url(#ind-water)',
+  dam: '#cdd3de', bench: '#c9862c', dump: '#dba45c', dumpLn: '#8a5600', truck: '#f2a516',
+  emb: '#cdb898', embLn: '#6b5a45', pier: '#4b5568', steel: '#8a95a6', train: '#1f3c98', trainWin: '#8ff0e9',
+  blocks: ['#0fa3a0', '#1f3c98', '#f2a516', '#4c74e8', '#37435a'], win: 'rgba(255,255,255,.85)', tunnel: '#2b3550', metro: '#f2a516',
+  wall: '#fff6e6', roof: '#d9774b', door: '#7a3fa0', crack: '#d3263a',
+  aquifer: 'url(#ind-water)', aqOp: '.75', aqLn: 'none', crops: '#4f9a3f', well: '#f2a516',
+  gas: 'url(#ind-gas)', gasLn: '#b3481a', flag: '#c4501b', tuft: '#5f9f4e',
+};
+type Pal = typeof MONO;
+
+const SB = [
+  'M0 288C180 282 360 296 600 286S1000 280 1200 290',
+  'M0 322C200 314 380 330 600 320S1000 312 1200 322',
+  'M0 356C240 350 420 362 640 352S1020 348 1200 356',
+];
+const strata = (p: Pal) =>
+  `<rect y="100" width="1200" height="280" fill="${p.s0}"/>` +
+  `<path d="${SB[0]}V380H0Z" fill="${p.s1}"/><path d="${SB[0]}V380H0Z" fill="url(#ind-clay-${p.id})"/>` +
+  `<path d="${SB[1]}V380H0Z" fill="${p.s2}"/><path d="${SB[1]}V380H0Z" fill="url(#ind-grav-${p.id})"/>` +
+  `<path d="${SB[2]}V380H0Z" fill="${p.s3}"/><path d="${SB[2]}V380H0Z" fill="url(#ind-rock-${p.id})"/>` +
+  `<path d="${SB.join('')}" fill="none" stroke="${p.sb}" stroke-width="1.2"/>`;
+const patterns = (p: Pal) =>
+  `<pattern id="ind-clay-${p.id}" width="16" height="8" patternUnits="userSpaceOnUse"><path d="M0 4h7M9 8h6" stroke="${p.clay}" stroke-width="1"/></pattern>` +
+  `<pattern id="ind-grav-${p.id}" width="12" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="${p.grav}"/><circle cx="9" cy="8" r="1" fill="${p.grav}"/></pattern>` +
+  `<pattern id="ind-rock-${p.id}" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M-1 1l2-2M0 9l9-9M8 10l2-2" stroke="${p.rock}" stroke-width="1"/></pattern>`;
+
+// city blocks: [x, top, width] and their windows
+const blocks: [number, number, number][] = [[630, 180, 26], [660, 150, 30], [694, 196, 22], [720, 130, 28], [752, 170, 34]];
+const windows = blocks
+  .map(([x, top, w]) => {
+    let s = '';
+    for (let y = top + 8; y <= 226; y += 13) for (const dx of [5, w - 10]) s += `M${x + dx} ${y}h5v6h-5z`;
+    return s;
+  })
+  .join('');
+const houses = [808, 836, 864];
+// young crops: a stem with one leaf on each side
+const crops = Array.from({ length: 17 }, (_, i) => 896 + i * 8).map((x) => `M${x} ${f(dipW(x))}v-8M${x} ${f(dipW(x) - 3)}l-3-3M${x} ${f(dipW(x) - 5)}l3-3`).join('');
+const tuft = (at: number[][], p: Pal) =>
+  `<path d="${at.map(([x, y]) => `M${x} ${y}l-2-6M${x + 3} ${y}v-7M${x + 6} ${y}l2-6`).join('')}" fill="none" stroke="${p.tuft}" stroke-width="1.5" stroke-linecap="round"/>`;
+
+const draw: Record<Sector, (p: Pal) => string> = {
+  dams: (p) =>
+    `<path d="M50 168H157L150 236C120 232 75 228 60 196Z" fill="${p.water}"/>` +
+    `<path d="M56 168H154M80 180h40M70 192h30" stroke="${p.ripple}" stroke-width="1.5" stroke-linecap="round"/>` +
+    `<path d="M150 236L162 158H172L205 240Z" fill="${p.dam}" stroke="${p.ln}" stroke-width="1.6" stroke-linejoin="round"/>` +
+    `<path d="M158 190h18M155 212h30" stroke="${p.ln}" stroke-opacity=".35" stroke-width="1.2"/>` +
+    tuft([[8, 129], [22, 131]], p),
+  mining: (p) =>
+    `<path d="M226 240L232 254H244L250 268H262L268 282H280L286 296H316L322 282H334L340 268H352L358 254H368L374 240" fill="none" stroke="${p.bench}" stroke-width="2.6" stroke-linejoin="round"/>` +
+    `<path d="M382 240L394 216H406L416 240Z" fill="${p.dump}" stroke="${p.dumpLn}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    `<rect x="292" y="285" width="15" height="8" rx="1.5" fill="${p.truck}" stroke="${p.edge}" stroke-width="1.2"/>` +
+    `<path d="M307 293v-9h5l2 4v5z" fill="${p.truck}" stroke="${p.edge}" stroke-width="1.2" stroke-linejoin="round"/>` +
+    `<circle cx="296" cy="294.5" r="2.4" fill="${p.edge}"/><circle cx="310" cy="294.5" r="2.4" fill="${p.edge}"/>` +
+    tuft([[218, 240]], p),
+  transport: (p) =>
+    `<path d="M424 240L438 222H492L506 240Z" fill="${p.emb}" stroke="${p.embLn}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    `<path d="M512 246C524 250 534 264 550 264C566 264 576 250 588 246Z" fill="${p.water}"/>` +
+    `<path d="M532 224V262M568 224V262" stroke="${p.pier}" stroke-width="3.5"/>` +
+    `<rect x="492" y="219" width="112" height="5" fill="${p.steel}" stroke="${p.ln}" stroke-width="1.2"/>` +
+    `<path d="M438 221H604" stroke="${p.edge}" stroke-width="1.6"/>` +
+    `<rect x="446" y="207" width="23" height="13" rx="3.5" fill="${p.train}" stroke="${p.edge}" stroke-width="1.1"/>` +
+    `<rect x="471" y="207" width="20" height="13" rx="3" fill="${p.train}" stroke="${p.edge}" stroke-width="1.1"/>` +
+    `<path d="M450 212h15M474 212h13" stroke="${p.trainWin}" stroke-width="2.6"/>`,
+  cities: (p) =>
+    blocks.map(([x, top, w], i) => `<rect x="${x}" y="${top}" width="${w}" height="${240 - top}" fill="${p.blocks[i]}" stroke="${p.edge}" stroke-width="1.3"/>`).join('') +
+    `<path d="${windows}" fill="${p.win}"/>` +
+    `<path d="M624 288H800" stroke="${p.ln}" stroke-width="1.5" stroke-dasharray="6 6"/>` +
+    `<circle cx="706" cy="288" r="15" fill="${p.tunnel}" stroke="${p.edge}" stroke-width="1.4"/>` +
+    `<rect x="698" y="283" width="16" height="9" rx="2.5" fill="${p.metro}"/>`,
+  finance: (p) =>
+    houses
+      .map(
+        (x) =>
+          `<rect x="${x}" y="222" width="22" height="18" fill="${p.wall}" stroke="${p.ln}" stroke-width="1.3"/>` +
+          `<path d="M${x - 3} 223L${x + 11} 210L${x + 25} 223Z" fill="${p.roof}" stroke="${p.ln}" stroke-width="1.3" stroke-linejoin="round"/>` +
+          `<rect x="${x + 8}" y="231" width="6" height="9" fill="${p.door}"/>`,
+      )
+      .join('') + `<path d="M846 222l3 5-3 4 3 5" fill="none" stroke="${p.crack}" stroke-width="1.8" stroke-linejoin="round"/>`,
+  water: (p) =>
+    `<path d="M890 300C930 286 990 286 1030 300C990 314 930 314 890 300Z" fill="${p.aquifer}" fill-opacity="${p.aqOp}" stroke="${p.aqLn}" stroke-width="1"/>` +
+    `<path d="${crops}" fill="none" stroke="${p.crops}" stroke-width="1.5" stroke-linecap="round"/>` +
+    `<path d="M960 252V300" stroke="${p.ln}" stroke-width="1.8"/>` +
+    `<rect x="951" y="236" width="18" height="15" rx="2" fill="${p.well}" stroke="${p.ln}" stroke-width="1.3"/>`,
+  energy: (p) =>
+    `<path d="M1040 350C1080 318 1150 318 1194 350Z" fill="${p.gas}" stroke="${p.gasLn}" stroke-width="1.2"/>` +
+    `<path d="M1080 240V330M1150 240V330" stroke="${p.ln}" stroke-width="1.8"/>` +
+    `<path d="M1070 240L1080 196L1090 240M1073 226H1087M1076 212H1084" fill="none" stroke="${p.edge}" stroke-width="1.8" stroke-linejoin="round"/>` +
+    `<path d="M1080 196l9 4-9 4z" fill="${p.flag}"/>` +
+    `<path d="M1144 226h12M1150 226v14" stroke="${p.edge}" stroke-width="2"/>` +
+    tuft([[1062, 240], [1108, 240], [1172, 240]], p),
+};
+
+/* The colour layers fade in over each stretch with soft edges. */
+const FEATHER = 30;
+const masks = order
+  .map((k) => {
+    const [a, b] = X[k];
+    const x0 = a - FEATHER, w = b - a + 2 * FEATHER, e = f(FEATHER / w);
+    return (
+      `<linearGradient id="ind-mg-${k}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="0" x2="${x0 + w}" y2="0">` +
+      `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${e}" stop-color="#fff"/><stop offset="${1 - e}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+      `<mask id="ind-m-${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="380"><rect x="${x0}" y="0" width="${w}" height="380" fill="url(#ind-mg-${k})"/></mask>`
+    );
+  })
+  .join('');
+
+/* The satellite flies along its orbit and looks sideways, as SAR does: it sits a little to the left
+   of the stretch it images. Government and research use a wide swath over the whole landscape. */
+const SAT: Record<string, number> = { government: 600 };
+for (const k of order) SAT[k] = Math.max(70, Math.min(1130, Math.round((X[k][0] + X[k][1]) / 2 - 90)));
+const beams: Record<string, { d: string; edge: string }> = {};
+for (const k of order) {
+  const s = SAT[k];
+  const end = k === 'dams' ? [212, 240] : [X[k][1], 240];
+  beams[k] = { d: `M${s} 46L${seg[k].start.join(' ')}${seg[k].d}Z`, edge: `M${s} 46L${seg[k].start.join(' ')}M${s} 46L${end.join(' ')}` };
+}
+beams.government = {
+  d: `M600 46L60 196C75 228 120 232 150 236L162 158H172L205 240H212${order.slice(1, -1).map((k) => seg[k].d).join('')}H1140Z`,
+  edge: 'M600 46L60 196M600 46L1140 240',
+};
 
 // measurement points per sector: [x, y, velocity mm/yr]
 const P: Record<string, [number, number, number][]> = {
@@ -49,30 +193,40 @@ const P: Record<string, [number, number, number][]> = {
   water: [],
   energy: [],
 };
-for (let x = 898; x <= 1024; x += 14) P.water.push([x, f(dipW(x)), -38 * Math.exp(-(((x - 960) / 40) ** 2)) - 1]);
-for (let x = 1044; x <= 1196; x += 14) P.energy.push([x, 240, 14 * Math.exp(-(((x - 1115) / 50) ** 2)) - 1]);
+for (let x = 898; x <= 1024; x += 14) P.water.push([x, f(dipW(x)), f(-38 * Math.exp(-(((x - 960) / 40) ** 2)) - 1)]);
+for (let x = 1044; x <= 1196; x += 14) P.energy.push([x, 240, f(14 * Math.exp(-(((x - 1115) / 50) ** 2)) - 1)]);
 P.government = Object.values(P).flat();
-const dots = (k: string) =>
-  P[k].map(([x, y, v]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="${vcol(v)}" stroke="#fff" stroke-width="1.6"/>`).join('');
+for (const k in P) P[k].sort((a, b) => a[0] - b[0]);
 
-// city blocks: [x, top, width, colour] and their windows
-const blocks: [number, number, number, string][] = [
-  [630, 180, 26, '#0fa3a0'], [660, 150, 30, '#1f3c98'], [694, 196, 22, '#f2a516'], [720, 130, 28, '#4c74e8'], [752, 170, 34, '#37435a'],
-];
-const windows = blocks
-  .map(([x, top, w]) => {
-    let s = '';
-    for (let y = top + 8; y <= 226; y += 13) for (const dx of [5, w - 10]) s += `M${x + dx} ${y}h5v6h-5z`;
-    return s;
-  })
-  .join('');
-const houses = [808, 836, 864];
-const crops = Array.from({ length: 17 }, (_, i) => 896 + i * 8).map((x) => `M${x} ${f(dipW(x))}v-8M${x - 2} ${f(dipW(x) - 5)}l2 2 2-2`).join('');
-const tufts = [[8, 129], [22, 131], [1062, 240], [1108, 240], [1172, 240], [218, 240]]
-  .map(([x, y]) => `M${x} ${y}l-2-6M${x + 3} ${y}v-7M${x + 6} ${y}l2-6`).join('');
+/* Each stretch gets a reading for its fastest point, pinned above the drawing. */
+const TAG_Y: Record<string, number> = { dams: 120, mining: 206, transport: 186, cities: 104, finance: 184, water: 206, energy: 200, government: 206 };
+const fmtV = (v: number) => digits(lang, `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v))} ${ind.unit}`);
+const CH = 7.35; // advance of Martian Mono at 10.5px, measured in the browser
+const dots = (k: string) => {
+  const pts = P[k];
+  const step = Math.min(34, 760 / pts.length);
+  const peak = pts.reduce((m, p) => (Math.abs(p[2]) > Math.abs(m[2]) ? p : m));
+  const [px, py, pv] = peak;
+  const label = fmtV(pv);
+  const w = Math.round(33 + label.length * CH), ty = TAG_Y[k];
+  const cx = Math.max(w / 2 + 8, Math.min(1192 - w / 2, px));
+  const tagDelay = Math.round(pts.length * step + 200);
+  return (
+    `<circle class="ping" cx="${px}" cy="${py}" r="4.6" fill="none" stroke="${vcol(pv)}" stroke-width="2"/>` +
+    pts.map(([x, y, v], i) => `<circle class="pt" cx="${x}" cy="${y}" r="4.6" fill="${vcol(v)}" stroke="#fff" stroke-width="1.6" style="--d:${Math.round(i * step)}ms"/>`).join('') +
+    `<g class="tag" style="--d:${tagDelay}ms"><path d="M${px} ${ty + 10}V${py - 7}" stroke="#0c1424" stroke-width="1.2"/>` +
+    `<rect x="${f(cx - w / 2)}" y="${ty - 11}" width="${w}" height="22" rx="11" fill="#0c1424"/>` +
+    `<circle cx="${f(cx - w / 2 + 12)}" cy="${ty}" r="4.2" fill="${vcol(pv)}"/>` +
+    `<text x="${f(cx - w / 2 + 22)}" y="${ty + 3.8}">${label}</text></g>`
+  );
+};
+
+const ramp = `linear-gradient(90deg, ${Array.from({ length: 13 }, (_, i) => vcol(-40 + i * 5)).join(', ')})`;
+const ticks: [string, number][] = [['−40', 0], ['−20', 33.33], ['0', 66.67], ['+20', 100]];
 
 const icons = { transport: 'train', water: 'droplets', cities: 'building', dams: 'waves', mining: 'pickaxe', energy: 'fuel', finance: 'landmark', government: 'satellite' } as const;
 const first = ind.items[0].id;
+const ids = [...order, 'government'];
 ---
 <section class="band ind" id="industries" aria-labelledby={heading ? 'ind-title' : undefined} data-ind>
   <div class="wrap">
@@ -91,127 +245,77 @@ const first = ind.items[0].id;
       ))}
     </div>
 
-    <div class="ind-scene" data-active={first}>
+    <div class="ind-scene">
       <svg viewBox="0 0 1200 380" direction="ltr" aria-hidden="true">
         <defs>
           <clipPath id="ind-ground"><path d={soil} /></clipPath>
-          <pattern id="ind-grav" width="12" height="10" patternUnits="userSpaceOnUse">
-            <circle cx="3" cy="3" r="1.3" fill="#8fcabe" /><circle cx="9" cy="8" r="1" fill="#8fcabe" />
-          </pattern>
-          <pattern id="ind-clay" width="16" height="8" patternUnits="userSpaceOnUse">
-            <path d="M0 4h7M9 8h6" stroke="#dcb084" stroke-width="1" />
-          </pattern>
+          <Fragment set:html={patterns(MONO) + patterns(COL) + masks} />
           <linearGradient id="ind-water" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#7fd3ec" /><stop offset="1" stop-color="#2b94c3" />
           </linearGradient>
           <linearGradient id="ind-gas" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#ffd27a" /><stop offset="1" stop-color="#ef8a3c" />
           </linearGradient>
-          <linearGradient id="ind-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#bfe0f6" /><stop offset="0.55" stop-color="#e4f2fc" /><stop offset="1" stop-color="#f8fcff" />
+          <linearGradient id="ind-beam" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="250">
+            <stop offset="0" stop-color="#0fa3a0" stop-opacity="0.34" /><stop offset="1" stop-color="#0fa3a0" stop-opacity="0.07" />
           </linearGradient>
         </defs>
 
-        <rect width="1200" height="380" fill="url(#ind-sky)" />
-        <g class="clouds" fill="#fff">
-          <path d="M120 86h70a14 14 0 0 0-14-14 20 20 0 0 0-38-4 14 14 0 0 0-18 18z" />
-          <path d="M880 72h86a16 16 0 0 0-16-16 24 24 0 0 0-46-5 16 16 0 0 0-24 21z" />
-          <path d="M1060 132h52a10 10 0 0 0-10-10 15 15 0 0 0-28-3 10 10 0 0 0-14 13z" opacity="0.8" />
-          <path d="M330 140h44a9 9 0 0 0-9-9 13 13 0 0 0-24-2 9 9 0 0 0-11 11z" opacity="0.8" />
-        </g>
+        <path class="orbit" d="M20 34H1180" />
 
-        <g clip-path="url(#ind-ground)">
-          <rect y="100" width="1200" height="280" fill="#f6e3b5" />
-          <path d="M0 288C180 282 360 296 600 286S1000 280 1200 290V380H0Z" fill="#efc9a0" />
-          <path d="M0 288C180 282 360 296 600 286S1000 280 1200 290V380H0Z" fill="url(#ind-clay)" />
-          <path d="M0 322C200 314 380 330 600 320S1000 312 1200 322V380H0Z" fill="#cbe8e0" />
-          <path d="M0 322C200 314 380 330 600 320S1000 312 1200 322V380H0Z" fill="url(#ind-grav)" />
-          <path d="M0 356C240 350 420 362 640 352S1020 348 1200 356V380H0Z" fill="#ddd5ec" />
-          <path d="M0 288C180 282 360 296 600 286S1000 280 1200 290M0 322C200 314 380 330 600 320S1000 312 1200 322M0 356C240 350 420 362 640 352S1020 348 1200 356" fill="none" stroke="#0c1424" stroke-opacity="0.12" stroke-width="1.2" />
-        </g>
-        <path d={tufts} fill="none" stroke="#5f9f4e" stroke-width="1.5" stroke-linecap="round" />
+        {/* the grey plate */}
+        <g clip-path="url(#ind-ground)" set:html={strata(MONO)} />
 
-        <g class="g" data-g="government" style={vars('government')}>
-          <path class="sw" d="M600 46L60 236H1140Z" />
-          <path class="beam" d="M600 46L60 236M600 46L1140 236" />
-          <g transform="translate(600 34)">
-            <rect x="-38" y="-7" width="25" height="14" rx="1.5" fill="#1f3c98" stroke="#0c1424" stroke-width="1.2" />
-            <rect x="13" y="-7" width="25" height="14" rx="1.5" fill="#1f3c98" stroke="#0c1424" stroke-width="1.2" />
-            <path d="M-38 0h25M13 0h25M-26-7v14M25-7v14" stroke="#7fa0ff" stroke-width="1" />
-            <rect x="-10" y="-10" width="20" height="20" rx="3" fill="#fff" stroke="#0c1424" stroke-width="1.4" />
-            <path d="M-7 10q7 9 14 0" fill="#f2a516" stroke="#0c1424" stroke-width="1.3" />
+        {/* coloured ground under the chosen stretch */}
+        {order.map((k) => (
+          <g class:list={['lit', { on: k === first }]} data-k={k} mask={`url(#ind-m-${k})`}>
+            <g clip-path="url(#ind-ground)" set:html={strata(COL)} />
           </g>
-        </g>
+        ))}
 
-        <g class="g" data-g="dams" style={vars('dams')}>
-          <path d="M50 168H157L150 236C120 232 75 228 60 196Z" fill="url(#ind-water)" />
-          <path d="M56 168H154M80 180h40M70 192h30" stroke="#fff" stroke-opacity="0.65" stroke-width="1.5" stroke-linecap="round" />
-          <path d="M150 236L162 158H172L205 240Z" fill="#cdd3de" stroke="#37435a" stroke-width="1.6" stroke-linejoin="round" />
-          <path d="M158 190h18M155 212h30" stroke="#37435a" stroke-opacity="0.35" stroke-width="1.2" />
-        </g>
+        {/* radar beam, behind the drawing so buildings and the dam stand in it */}
+        {ids.map((k) => (
+          <g class:list={['bm', { on: k === first }]} data-k={k}>
+            <path d={beams[k].d} fill="url(#ind-beam)" />
+            <path class="bm-edge" d={beams[k].edge} />
+          </g>
+        ))}
 
-        <g class="g" data-g="mining" style={vars('mining')}>
-          <path d="M226 240L232 254H244L250 268H262L268 282H280L286 296H316L322 282H334L340 268H352L358 254H368L374 240" fill="none" stroke="#c9862c" stroke-width="2.6" stroke-linejoin="round" />
-          <path d="M382 240L394 216H406L416 240Z" fill="#dba45c" stroke="#8a5600" stroke-width="1.4" stroke-linejoin="round" />
-          <rect x="292" y="285" width="15" height="8" rx="1.5" fill="#f2a516" stroke="#0c1424" stroke-width="1.2" />
-          <path d="M307 293v-9h5l2 4v5z" fill="#f2a516" stroke="#0c1424" stroke-width="1.2" stroke-linejoin="round" />
-          <circle cx="296" cy="294.5" r="2.4" fill="#0c1424" /><circle cx="310" cy="294.5" r="2.4" fill="#0c1424" />
-        </g>
+        <g set:html={order.map((k) => draw[k](MONO)).join('')} />
+        {order.map((k) => <g class:list={['lit', { on: k === first }]} data-k={k} set:html={draw[k](COL)} />)}
 
-        <g class="g" data-g="transport" style={vars('transport')}>
-          <path d="M424 240L438 222H492L506 240Z" fill="#cdb898" stroke="#6b5a45" stroke-width="1.4" stroke-linejoin="round" />
-          <path d="M512 246C524 250 534 264 550 264C566 264 576 250 588 246Z" fill="url(#ind-water)" />
-          <path d="M532 224V262M568 224V262" stroke="#4b5568" stroke-width="3.5" />
-          <rect x="492" y="219" width="112" height="5" fill="#8a95a6" stroke="#37435a" stroke-width="1.2" />
-          <path d="M438 221H604" stroke="#0c1424" stroke-width="1.6" />
-          <rect x="446" y="207" width="23" height="13" rx="3.5" fill="#1f3c98" stroke="#0c1424" stroke-width="1.1" />
-          <rect x="471" y="207" width="20" height="13" rx="3" fill="#1f3c98" stroke="#0c1424" stroke-width="1.1" />
-          <path d="M450 212h15M474 212h13" stroke="#8ff0e9" stroke-width="2.6" />
-        </g>
-
-        <g class="g" data-g="cities" style={vars('cities')}>
-          {blocks.map(([x, top, w, c]) => <rect x={x} y={top} width={w} height={240 - top} fill={c} stroke="#0c1424" stroke-width="1.3" />)}
-          <path d={windows} fill="#fff" fill-opacity="0.85" />
-          <path d="M624 288H800" stroke="#37435a" stroke-width="1.5" stroke-dasharray="6 6" />
-          <circle cx="706" cy="288" r="15" fill="#2b3550" stroke="#0c1424" stroke-width="1.4" />
-          <rect x="698" y="283" width="16" height="9" rx="2.5" fill="#f2a516" />
-        </g>
-
-        <g class="g" data-g="finance" style={vars('finance')}>
-          {houses.map((x) => <rect x={x} y="222" width="22" height="18" fill="#fff6e6" stroke="#37435a" stroke-width="1.3" />)}
-          {houses.map((x) => <path d={`M${x - 3} 223L${x + 11} 210L${x + 25} 223Z`} fill="#d9774b" stroke="#37435a" stroke-width="1.3" stroke-linejoin="round" />)}
-          {houses.map((x) => <rect x={x + 8} y="231" width="6" height="9" fill="#7a3fa0" />)}
-          <path d="M846 222l3 5-3 4 3 5" fill="none" stroke="#d3263a" stroke-width="1.8" stroke-linejoin="round" />
-        </g>
-
-        <g class="g" data-g="water" style={vars('water')}>
-          <path d="M890 300C930 286 990 286 1030 300C990 314 930 314 890 300Z" fill="url(#ind-water)" fill-opacity="0.75" />
-          <path d={crops} fill="none" stroke="#4f9a3f" stroke-width="1.5" stroke-linecap="round" />
-          <path d="M960 252V300" stroke="#37435a" stroke-width="1.8" />
-          <rect x="951" y="236" width="18" height="15" rx="2" fill="#f2a516" stroke="#37435a" stroke-width="1.3" />
-        </g>
-
-        <g class="g" data-g="energy" style={vars('energy')}>
-          <path d="M1040 350C1080 318 1150 318 1194 350Z" fill="url(#ind-gas)" stroke="#b3481a" stroke-width="1.2" />
-          <path d="M1080 240V330M1150 240V330" stroke="#37435a" stroke-width="1.8" />
-          <path d="M1070 240L1080 196L1090 240M1073 226H1087M1076 212H1084" fill="none" stroke="#0c1424" stroke-width="1.8" stroke-linejoin="round" />
-          <path d="M1080 196l9 4-9 4z" fill="#c4501b" />
-          <path d="M1144 226h12M1150 226v14" stroke="#0c1424" stroke-width="2" />
-        </g>
-
-        <path d={surface} fill="none" stroke="#37435a" stroke-width="1.6" stroke-linejoin="round" />
-
-        <g class="pts-layer">
-          {[...order, 'government'].map((k) => <g class="pts" data-p={k} set:html={dots(k)} />)}
-        </g>
+        <path d={surface} fill="none" stroke="#566177" stroke-width="1.5" stroke-linejoin="round" />
+        {order.map((k) => <path class:list={['fp', { on: k === first }]} data-k={k} d={part(k)} style={vars(k)} />)}
 
         <g class="zones">
-          {order.map((k) => {
-            const [a, b] = KEY[k].x!;
-            return <rect class="zone" data-z={k} x={a + 3} y="370" width={b - a - 6} height="6" rx="3" fill={KEY[k].c} />;
-          })}
+          {order.map((k) => <rect class:list={['zone', { on: k === first }]} data-k={k} data-all x={X[k][0] + 3} y="369" width={X[k][1] - X[k][0] - 6} height="5" rx="2.5" style={vars(k)} />)}
+        </g>
+
+        <g class="hits">
+          {order.map((k) => <rect data-hit={k} x={X[k][0]} y="0" width={X[k][1] - X[k][0]} height="380" fill="transparent" />)}
+        </g>
+
+        <g class="pts-layer">
+          {ids.map((k) => <g class:list={['pts', { on: k === first }]} data-k={k} set:html={dots(k)} />)}
+        </g>
+
+        <g class="sat" data-x={JSON.stringify(SAT)} style={`transform:translate(${SAT[first]}px,34px)`}>
+          <rect x="-46" y="-16" width="92" height="34" fill="transparent" />
+          <rect x="-38" y="-7" width="25" height="14" rx="1.5" fill="#1f3c98" stroke="#0c1424" stroke-width="1.2" />
+          <rect x="13" y="-7" width="25" height="14" rx="1.5" fill="#1f3c98" stroke="#0c1424" stroke-width="1.2" />
+          <path d="M-38 0h25M13 0h25M-26-7v14M25-7v14" stroke="#7fa0ff" stroke-width="1" />
+          <rect x="-10" y="-10" width="20" height="20" rx="3" fill="#fff" stroke="#0c1424" stroke-width="1.4" />
+          <path d="M-7 10q7 9 14 0" fill="#f2a516" stroke="#0c1424" stroke-width="1.3" />
         </g>
       </svg>
+
+      <div class="ind-key" aria-hidden="true">
+        <span class="ind-key-t">{ind.key} <span>({ind.unit})</span></span>
+        <span class="ind-key-bar">
+          <i style={`background:${ramp}`}></i>
+          {ticks.map(([v, at]) => <b style={`left:${at}%`}>{digits(lang, v)}</b>)}
+        </span>
+      </div>
     </div>
 
     {ind.items.map((it) => (
@@ -237,18 +341,51 @@ const first = ind.items[0].id;
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-ind]').forEach((root) => {
+    const list = root.querySelector<HTMLElement>('.ind-tabs');
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
     const scene = root.querySelector<HTMLElement>('.ind-scene');
+    const svg = scene?.querySelector('svg');
+    const lit = [...root.querySelectorAll<SVGElement>('svg [data-k]')];
+    const hits = [...root.querySelectorAll<SVGRectElement>('[data-hit]')];
+    const sat = root.querySelector<SVGGElement>('.sat');
+    const satX: Record<string, number> = JSON.parse(sat?.dataset.x || '{}');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = tabs.find((b) => b.getAttribute('aria-selected') === 'true')?.dataset.tab || '';
+
+    const light = (id: string) => {
+      lit.forEach((el) => {
+        el.classList.remove('peek');
+        // government and research covers every sector: all the bars light up together
+        el.classList.toggle('on', el.dataset.k === id || (id === 'government' && 'all' in el.dataset));
+      });
+      if (sat && id in satX) sat.style.transform = `translate(${satX[id]}px,34px)`;
+    };
+    // on narrow screens the drawing scrolls sideways: bring the chosen stretch into view
+    const centre = (id: string, smooth: boolean) => {
+      if (!scene || !svg || scene.scrollWidth <= scene.clientWidth) return;
+      const h = hits.find((r) => r.dataset.hit === id);
+      const mid = h ? Number(h.getAttribute('x')) + Number(h.getAttribute('width')) / 2 : 600;
+      const left = (mid / 1200) * svg.getBoundingClientRect().width - scene.clientWidth / 2;
+      scene.scrollTo({ left, behavior: smooth && !still ? 'smooth' : 'auto' });
+    };
     const select = (id: string, focus = false) => {
+      current = id;
       tabs.forEach((b) => {
         const on = b.dataset.tab === id;
         b.setAttribute('aria-selected', String(on));
         b.tabIndex = on ? 0 : -1;
         if (on && focus) b.focus();
+        // the tab row scrolls sideways on phones: keep the chosen tab in sight
+        if (on && list && list.scrollWidth > list.clientWidth) {
+          const r = b.getBoundingClientRect(), lr = list.getBoundingClientRect();
+          list.scrollBy({ left: r.left - lr.left - (lr.width - r.width) / 2, behavior: still ? 'auto' : 'smooth' });
+        }
       });
       root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== id));
-      if (scene) scene.dataset.active = id;
+      light(id);
+      centre(id, true);
     };
+
     tabs.forEach((b, i) => {
       b.addEventListener('click', () => select(b.dataset.tab!));
       b.addEventListener('keydown', (e) => {
@@ -261,63 +398,96 @@ const first = ind.items[0].id;
         if (j >= 0) { e.preventDefault(); select(tabs[j].dataset.tab!, true); }
       });
     });
-    root.querySelectorAll<SVGGElement>('[data-g]').forEach((g) => {
-      g.addEventListener('click', () => select(g.dataset.g!));
+    hits.forEach((h) => {
+      const k = h.dataset.hit!;
+      h.addEventListener('click', () => select(k));
+      h.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || k === current) return;
+        lit.forEach((el) => el.dataset.k === k && el.classList.add('peek'));
+      });
+      h.addEventListener('pointerleave', () => lit.forEach((el) => el.classList.remove('peek')));
     });
+    sat?.addEventListener('click', () => select('government'));
+
     const hash = location.hash.replace('#', '');
     if (tabs.some((b) => b.dataset.tab === hash)) select(hash);
+    centre(current, false);
+
+    // the first time the drawing comes into view, the chosen stretch lights up from grey
+    const box = scene?.getBoundingClientRect();
+    const inView = !!box && box.top < innerHeight && box.bottom > 0;
+    if (!still && scene && !inView && 'IntersectionObserver' in window) {
+      light('');
+      const io = new IntersectionObserver(
+        (es) => {
+          if (!es.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          setTimeout(() => light(current), 120);
+        },
+        { threshold: 0.4 },
+      );
+      io.observe(scene);
+    }
   });
 </script>
 
 <style>
-  .ind { background: linear-gradient(180deg, #eaf3fd 0%, #fff 58%); }
+  .ind { background: var(--wash); }
 
   .ind-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-  .ind-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--c) 32%, #fff); background: color-mix(in srgb, var(--c) 7%, #fff); color: var(--ink); font-size: 15px; font-weight: 580; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s; }
-  .ind-tabs button :global(.ico) { color: var(--tx); transition: color 0.2s; }
-  .ind-tabs button:hover { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 14%, transparent); }
-  .ind-tabs button[aria-selected='true'] { background: var(--c); border-color: var(--c); color: var(--on); box-shadow: 0 6px 16px -8px var(--c); }
+  .ind-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: #fff; color: var(--ink-2); font-size: 15px; font-weight: 560; cursor: pointer; transition: background-color 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s; }
+  .ind-tabs button :global(.ico) { color: #8a94a6; transition: color 0.25s; }
+  .ind-tabs button:hover { border-color: var(--c); color: var(--ink); }
+  .ind-tabs button:hover :global(.ico) { color: var(--tx); }
+  .ind-tabs button[aria-selected='true'] { background: var(--c); border-color: var(--c); color: var(--on); font-weight: 620; box-shadow: 0 8px 18px -10px var(--c); }
   .ind-tabs button[aria-selected='true'] :global(.ico) { color: var(--on); }
 
-  .ind-scene { border-radius: var(--r-lg); border: 1px solid #cfdcec; overflow: hidden; box-shadow: 0 1px 2px rgb(12 20 36 / 0.05), 0 18px 40px -24px rgb(31 60 152 / 0.35); }
-  .ind-scene svg { width: 100%; height: auto; }
+  .ind-scene { border-radius: var(--r-lg); border: 1px solid var(--rule); background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgb(12 20 36 / 0.04), 0 22px 44px -32px rgb(12 20 36 / 0.32); }
+  .ind-scene svg { display: block; width: 100%; height: auto; }
 
-  .g { opacity: 0.72; cursor: pointer; transition: opacity 0.35s; }
-  .g:hover { opacity: 0.9; }
+  .orbit { fill: none; stroke: #c9d0da; stroke-width: 1.4; stroke-dasharray: 0.5 7; stroke-linecap: round; }
+
+  /* colour arrives with the selection; a mouse over a stretch gives a glimpse of it */
+  .lit { opacity: 0; transition: opacity 0.35s ease; }
+  .lit.peek { opacity: 0.4; }
+  .lit.on { opacity: 1; transition: opacity 0.8s var(--ease) 0.15s; }
+
+  .bm { opacity: 0; transition: opacity 0.25s ease; }
+  .bm.on { opacity: 1; transition: opacity 0.6s var(--ease) 0.45s; }
+  .bm-edge { fill: none; stroke: #0a7a78; stroke-opacity: 0.55; stroke-width: 1.2; stroke-dasharray: 2 6; }
+  .bm.on .bm-edge { animation: ind-march 1.1s linear infinite; }
+
+  .fp { fill: none; stroke: var(--c); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 0.3s; }
+  .fp.on { opacity: 1; transition: opacity 0.6s var(--ease) 0.35s; }
+
+  .zone { fill: #d3d9e2; transition: fill 0.4s; }
+  .zone.on { fill: var(--c); }
+
+  .hits rect { cursor: pointer; }
   .pts-layer { pointer-events: none; }
-  .pts { opacity: 0; transition: opacity 0.35s; }
-  .g .sw { fill: #0fa3a0; fill-opacity: 0; transition: fill-opacity 0.35s; }
-  .g .beam { fill: none; stroke: #0a7a78; stroke-width: 1.5; stroke-dasharray: 3 6; }
-  .zone { opacity: 0.25; transition: opacity 0.35s; }
+  /* points, rings and tags are drawn at build time as markup strings, hence :global */
+  .pts :global(.pt) { transform-box: fill-box; transform-origin: center; transform: scale(0.2); opacity: 0; transition: transform 0.2s, opacity 0.2s; }
+  .pts.on :global(.pt) { transform: scale(1); opacity: 1; transition: transform 0.5s var(--ease) calc(0.45s + var(--d)), opacity 0.3s calc(0.45s + var(--d)); }
+  .pts :global(.ping) { transform-box: fill-box; transform-origin: center; opacity: 0; }
+  .pts.on :global(.ping) { animation: ind-ping 2.2s var(--ease) 1.4s infinite; }
+  .pts :global(.tag) { opacity: 0; transform: translateY(6px); transition: opacity 0.2s, transform 0.2s; }
+  .pts.on :global(.tag) { opacity: 1; transform: none; transition: opacity 0.4s calc(0.45s + var(--d)), transform 0.6s var(--ease) calc(0.45s + var(--d)); }
+  .pts :global(.tag text) { font-family: var(--mono); font-size: 10.5px; font-weight: 500; fill: #fff; }
 
-  .ind-scene[data-active='government'] [data-g='government'],
-  .ind-scene[data-active='dams'] [data-g='dams'],
-  .ind-scene[data-active='mining'] [data-g='mining'],
-  .ind-scene[data-active='transport'] [data-g='transport'],
-  .ind-scene[data-active='cities'] [data-g='cities'],
-  .ind-scene[data-active='finance'] [data-g='finance'],
-  .ind-scene[data-active='water'] [data-g='water'],
-  .ind-scene[data-active='energy'] [data-g='energy'] { opacity: 1; }
-  .ind-scene[data-active='dams'] [data-p='dams'],
-  .ind-scene[data-active='mining'] [data-p='mining'],
-  .ind-scene[data-active='transport'] [data-p='transport'],
-  .ind-scene[data-active='cities'] [data-p='cities'],
-  .ind-scene[data-active='finance'] [data-p='finance'],
-  .ind-scene[data-active='water'] [data-p='water'],
-  .ind-scene[data-active='energy'] [data-p='energy'],
-  .ind-scene[data-active='government'] [data-p='government'] { opacity: 1; }
-  .ind-scene[data-active='dams'] [data-z='dams'],
-  .ind-scene[data-active='mining'] [data-z='mining'],
-  .ind-scene[data-active='transport'] [data-z='transport'],
-  .ind-scene[data-active='cities'] [data-z='cities'],
-  .ind-scene[data-active='finance'] [data-z='finance'],
-  .ind-scene[data-active='water'] [data-z='water'],
-  .ind-scene[data-active='energy'] [data-z='energy'] { opacity: 1; }
-  .ind-scene[data-active='government'] .g,
-  .ind-scene[data-active='government'] .zone { opacity: 0.9; }
-  .ind-scene[data-active='government'] [data-g='government'] .sw { fill-opacity: 0.1; }
+  .sat { cursor: pointer; transition: transform 1s var(--ease); }
+
+  @keyframes ind-march { to { stroke-dashoffset: -8; } }
+  @keyframes ind-ping { 0% { transform: scale(1); opacity: 0.9; } 70%, 100% { transform: scale(3.4); opacity: 0; } }
+
+  .ind-key { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px 22px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
+  .ind-key-t { font-weight: 600; color: var(--ink-2); }
+  .ind-key-t span { font-weight: 400; color: var(--ink-3); }
+  .ind-key-bar { position: relative; width: 180px; height: 8px; margin-inline: 10px; }
+  .ind-key-bar i { display: block; height: 100%; border-radius: 4px; }
+  .ind-key-bar b { position: absolute; top: 11px; transform: translateX(-50%); font: 500 10.5px/1 var(--mono); color: var(--ink-3); }
 
   .ind-panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 28px clamp(24px, 4vw, 56px); padding: clamp(24px, 3vw, 36px) 4px 0; }
+  .ind-panel:not([hidden]) { animation: ind-in 0.5s var(--ease); }
   .ind-panel[hidden] { display: none; }
   .ind-panel .h3 { display: flex; align-items: center; gap: 12px; font-size: 24px; margin-bottom: 14px; }
   .ind-ico { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--c); color: var(--on); }
@@ -325,16 +495,23 @@ const first = ind.items[0].id;
   .ind-ch { font-size: 17.5px; color: var(--ink-2); max-width: 46ch; }
   .ind-panel .ticks { font-size: 16px; color: var(--ink-2); }
   .ind-panel .ticks li::before { background: var(--c); }
-  .ind-cad { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
+  .ind-cad { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule-2); font-size: 15px; color: var(--ink-2); }
   .ind-cad b { color: var(--ink); font-weight: 640; }
   .ind-cad :global(.ico) { color: var(--tx); flex: none; }
+  @keyframes ind-in { from { opacity: 0; transform: translateY(8px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lit, .bm, .fp, .sat, .zone, .pts :global(.pt), .pts :global(.tag) { transition: none !important; }
+    .bm.on .bm-edge, .pts.on :global(.ping), .ind-panel:not([hidden]) { animation: none; }
+  }
 
   @media (max-width: 960px) { .ind-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ind-challenge { grid-column: 1 / -1; } }
   @media (max-width: 720px) {
-    .ind-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); padding-block: 2px 6px; scrollbar-width: none; }
+    .ind-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); padding-block: 2px 12px; scrollbar-width: none; }
     .ind-tabs button { flex: none; }
-    .ind-scene { margin-inline: calc(-1 * var(--gut)); border-radius: 0; border-inline: 0; overflow-x: auto; }
-    .ind-scene svg { min-width: 720px; }
+    .ind-scene { margin-inline: calc(-1 * var(--gut)); border-radius: 0; border-inline: 0; overflow-x: auto; scrollbar-width: none; }
+    .ind-scene svg { width: 760px; max-width: none; }
+    .ind-key { position: sticky; left: 0; width: 100vw; padding-inline: var(--gut); }
   }
   @media (max-width: 560px) { .ind-panel { grid-template-columns: minmax(0, 1fr); } }
 </style>

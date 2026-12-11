@@ -184,11 +184,16 @@ attention, pomegranate marks what moves.
 **The Ramp Rule.** Blue to turquoise means stable, saffron means watch, pomegranate means
 moving. Never use pomegranate for decoration or for a call to action.
 
-**The Sector Key Rule.** In the industries cross-section each sector owns one colour, used for
-its tab, its zone bar under the scene and the accents of its panel: rail lapis (#1f3c98),
-water turquoise deep (#0a7a78), cities #3a5fd6, dams #17709b, mining saffron (#f2a516, ink text),
-energy persimmon (#c4501b), property aubergine (#7a3fa0), government ink. The scene itself is a
-printed geological section in pastel strata. Measured points keep the velocity ramp on top.
+**The Sector Key Rule.** The industries cross-section is a grey line plate until a sector is chosen;
+colour is the selection. The chosen stretch develops into full colour (coloured strata under a soft-edged
+mask, objects in their own colours), the satellite flies along its dotted orbit to look sideways at it,
+a turquoise radar beam follows the terrain, the ground line and zone bar take the sector colour, and
+the measured points pop in on the velocity ramp with a tag on the fastest one. Government and research
+uses a wide swath over the whole plate, all points and every zone bar. A mouse over a stretch gives
+a 40% glimpse of its colour. Each sector owns one colour, used for its selected tab, its ground line,
+its zone bar and the accents of its panel: rail lapis (#1f3c98), water turquoise deep (#0a7a78),
+cities #3a5fd6, dams #17709b, mining saffron (#f2a516, ink text), energy persimmon (#c4501b),
+property aubergine (#7a3fa0), government ink. Unselected tabs stay white with grey icons.
 
 **The Saffron Means Unfinished Rule.** Saffron highlight with an underline belongs only to
 `[[placeholder]]` chips while `draft` is true; do not reuse that treatment for emphasis.
