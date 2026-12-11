@@ -37,7 +37,7 @@ const en = {
   hero: {
     head: 'Free, open satellite data.',
     accent: 'Highly competitive prices.',
-    short: 'Full-resolution InSAR monitoring of subsidence, settlement and slope movement. Guaranteed quality.',
+    short: 'Millimetre-precise ground motion from Sentinel-1 and NISAR, processed at full resolution. Quality guaranteed.',
     primary: 'Free feasibility check',
     more: 'See what we measure',
     year: 'Year',
