@@ -1,5 +1,6 @@
 ---
 import Icon from '../ui/Icon.astro';
+import R from '../ui/R.astro';
 import { getDict, plain, type Lang } from '../../i18n';
 
 interface Props { lang: Lang }
@@ -19,7 +20,7 @@ const ld = {
       {q.items.map((it, i) => (
         <details open={i === 0}>
           <summary><span>{it.q}</span><Icon name="chevron-down" size={22} /></summary>
-          <p>{it.a}</p>
+          <p><R t={it.a} /></p>
         </details>
       ))}
     </div>

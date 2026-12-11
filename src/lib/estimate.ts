@@ -50,6 +50,7 @@ export type EstText = {
   data: Record<string, string>;
   methods: Record<string, string>;
   updates: Record<string, string>;
+  imagery: Record<string, string>;
   perKm: string;
   weeks: string;
   total: string;
@@ -69,5 +70,6 @@ export function describe(res: Result, tx: EstText, lang: string) {
     total: `${tx.total} ${n.big(res.total[0])}${dash}${n.big(res.total[1])}`,
     first: `${n.int(res.first[0])}${dash}${n.int(res.first[1])} ${tx.weeks}`,
     updates: tx.updates[res.updates],
+    imagery: tx.imagery[res.data.includes('x') ? 'paid' : 'free'],
   };
 }

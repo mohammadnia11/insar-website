@@ -145,7 +145,8 @@ of a velocity map, where blue is stable and red is moving.
 
 The page alternates full-width bands, each with its own shape rather than a repeated card grid:
 night hero plate, white index, lapis explainer, wash estimator, night process route, turquoise
-call to action. English is the root locale; Persian mirrors every layout right to left.
+call to action. English is the root locale. A complete Persian version mirrors every layout
+right to left; it is switched off for now (`SITE.persian`) but kept in sync.
 
 **Key Characteristics:**
 - Full-bleed bands in a deliberate rhythm (night, white, lapis, wash, turquoise), never two dark bands in a row.
@@ -182,6 +183,12 @@ attention, pomegranate marks what moves.
 ### Named Rules
 **The Ramp Rule.** Blue to turquoise means stable, saffron means watch, pomegranate means
 moving. Never use pomegranate for decoration or for a call to action.
+
+**The Sector Key Rule.** In the industries cross-section each sector owns one colour, used for
+its tab, its zone bar under the scene and the accents of its panel: rail lapis (#1f3c98),
+water turquoise deep (#0a7a78), cities #3a5fd6, dams #17709b, mining saffron (#f2a516, ink text),
+energy persimmon (#c4501b), property aubergine (#7a3fa0), government ink. The scene itself is a
+printed geological section in pastel strata. Measured points keep the velocity ramp on top.
 
 **The Saffron Means Unfinished Rule.** Saffron highlight with an underline belongs only to
 `[[placeholder]]` chips while `draft` is true; do not reuse that treatment for emphasis.
@@ -261,7 +268,7 @@ density for one square kilometre.
 - **Do** show a measured value with its unit and, where it matters, its uncertainty.
 - **Do** label synthetic or illustrative visuals as such in a caption.
 - **Do** keep the band rhythm: never place two night bands next to each other.
-- **Do** write every string in both `en.ts` and `fa.ts` and check the Persian layout in RTL.
+- **Do** keep `fa.ts` in step with `en.ts`, and check the Persian layout in RTL whenever it is switched on.
 - **Do** keep Martian Mono for values and Archivo or Vazirmatn for language.
 
 ### Don't:

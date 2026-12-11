@@ -9,7 +9,7 @@ interface Props { lang: Lang; heading?: boolean; id?: string }
 const { lang, heading = true, id = 'estimate' } = Astro.props;
 const t = getDict(lang);
 const e = t.estimator;
-const tx = { verdicts: e.verdicts, reasons: e.reasons, data: e.data, methods: e.methods, updates: e.updates, perKm: e.perKm, weeks: e.weeks, total: e.total };
+const tx = { verdicts: e.verdicts, reasons: e.reasons, data: e.data, methods: e.methods, updates: e.updates, imagery: e.imagery, perKm: e.perKm, weeks: e.weeks, total: e.total };
 const res = estimate(DEFAULTS);
 const out = describe(res, tx, lang);
 const contact = path(lang, '/contact/');
@@ -82,7 +82,10 @@ const km = digits(lang, SITE.snapshot.maxKm2);
               <div><dt>{e.out.first}</dt><dd data-o="first">{out.first}</dd></div>
               <div><dt>{e.out.updates}</dt><dd data-o="updates">{out.updates}</dd></div>
             </div>
-            <div><dt>{e.out.budget}</dt><dd><R t={e.budget} /></dd></div>
+            <div class="est-two">
+              <div><dt>{e.out.imagery}</dt><dd data-o="imagery">{out.imagery}</dd></div>
+              <div><dt>{e.out.budget}</dt><dd><R t={e.budget} /></dd></div>
+            </div>
           </dl>
           <figure class="density">
             <canvas data-o-canvas width="160" height="160" aria-hidden="true"></canvas>
@@ -161,6 +164,7 @@ const km = digits(lang, SITE.snapshot.maxKm2);
       o('total').textContent = d.total;
       o('first').textContent = d.first;
       o('updates').textContent = d.updates;
+      o('imagery').textContent = d.imagery;
       o('xnote').hidden = !res.xNote;
       const q = new URLSearchParams({ app: inp.app, area: String(res.area), cover: inp.cover, need: inp.need, detail: inp.detail });
       send.href = `${root.dataset.contact}?${q}`;

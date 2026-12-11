@@ -6,7 +6,7 @@ const en = {
   meta: {
     title: 'SARV | Satellite InSAR ground motion monitoring',
     description:
-      'SARV measures ground movement to the millimetre from satellite radar (InSAR): subsidence, settlement and landslides for infrastructure, mining, energy, water and cities.',
+      'SARV measures ground movement to the millimetre from satellite radar (InSAR), processed at full resolution from free, open Sentinel-1 and NISAR data, at highly competitive prices.',
   },
   nav: {
     services: 'Services',
@@ -36,7 +36,7 @@ const en = {
 
   hero: {
     title: 'See the ground move, millimetre by millimetre.',
-    lead: 'SARV turns satellite radar (InSAR) into precise maps and time series of subsidence, settlement and slope movement: years of history from the archive within weeks, then a fresh measurement with every satellite pass.',
+    lead: 'SARV turns satellite radar (InSAR) into full-resolution maps and time series of subsidence, settlement and slope movement. We build on free, open data from Sentinel-1 and NISAR, so you get years of history within weeks, at a highly competitive price.',
     formTitle: 'What do you need to monitor?',
     areaLabel: 'Area',
     submit: 'Check feasibility',
@@ -73,17 +73,21 @@ const en = {
   },
 
   missions: {
-    title: 'We work with data from every major radar mission',
-    items: [
-      { name: 'Sentinel-1', band: 'C-band', by: 'ESA, Copernicus' },
-      { name: 'NISAR', band: 'L- and S-band', by: 'NASA, ISRO' },
-      { name: 'ALOS-2 and ALOS-4', band: 'L-band', by: 'JAXA' },
-      { name: 'SAOCOM', band: 'L-band', by: 'CONAE' },
-      { name: 'TerraSAR-X and PAZ', band: 'X-band', by: 'Airbus, Hisdesat' },
-      { name: 'COSMO-SkyMed', band: 'X-band', by: 'ASI' },
-      { name: 'ICEYE', band: 'X-band', by: 'Commercial' },
-      { name: 'Capella', band: 'X-band', by: 'Commercial' },
-      { name: 'RADARSAT Constellation', band: 'C-band', by: 'CSA' },
+    title: 'Free, open satellite data. Highly competitive prices.',
+    lead: 'Our core data comes from Sentinel-1 and NISAR, radar missions whose imagery is free and open to everyone. You pay for expert analysis, not for imagery, which keeps our prices among the most competitive on the market.',
+    stat: '0',
+    statText: 'imagery fees in your quote for Sentinel-1 and NISAR data',
+    openTag: 'Free and open',
+    open: [
+      { name: 'Sentinel-1', band: 'C-band, 5.5 cm', by: 'ESA, Copernicus', facts: ['A new image every 6–12 days', 'Archive from October 2014', 'Best for structures and cities'] },
+      { name: 'NISAR', band: 'L-band, 24 cm', by: 'NASA, ISRO', facts: ['A new image every 12 days', 'Archive from 2025', 'Keeps coherence over vegetation'] },
+    ],
+    more: 'Commercial missions on request',
+    items: ['ALOS-2 and ALOS-4', 'SAOCOM', 'TerraSAR-X and PAZ', 'COSMO-SkyMed', 'ICEYE', 'Capella', 'RADARSAT Constellation'],
+    quality: [
+      { title: 'Full resolution', text: 'Every image is processed at the sensor’s full resolution, without averaging pixels together, so measurements land on individual buildings, piers and slopes.' },
+      { title: 'The latest robust methods', text: 'Persistent and distributed scatterers combined, rigorous atmospheric and orbital corrections, and checks for unwrapping errors.' },
+      { title: 'Guaranteed quality', text: 'Every delivery is quality-checked, validated against ground data where it exists, and reports an uncertainty for every point.' },
     ],
     clients: 'Selected clients and partners',
     clientPh: '[[Client logo]]',
@@ -125,7 +129,7 @@ const en = {
 
   services: {
     title: 'What we measure, and what you receive',
-    lead: 'One processing chain, eight ways to use it. Every project includes point data, maps and a written interpretation by an InSAR specialist.',
+    lead: 'One full-resolution processing chain, eight ways to use it. Every project includes point data, maps and a written interpretation by an InSAR specialist.',
     more: 'All services',
     items: [
       {
@@ -225,7 +229,7 @@ const en = {
           'Pit-wall failures and tailings-dam deformation develop over weeks. Ground radar covers the active face, not the whole lease.',
         measure: ['Pit walls, benches and waste dumps', 'Tailings dam crest and embankments', 'Subsidence over underground workings'],
         outputs: ['Acceleration alerts', 'Inverse-velocity charts for slope review', 'GISTM-ready reporting'],
-        cadence: 'As often as daily (X-band)',
+        cadence: 'Every 6–12 days, daily with commercial X-band',
       },
       {
         id: 'energy',
@@ -308,8 +312,8 @@ const en = {
     title: 'From first call to first alert',
     steps: [
       { title: 'Scope', text: 'Send the area and the question. We check coverage, archive depth and expected point density.', time: '1–2 days' },
-      { title: 'Acquire', text: 'We source archive data and, when needed, task high-resolution satellites or install corner reflectors.', time: 'About a week' },
-      { title: 'Process', text: 'Multi-temporal InSAR (PS, SBAS, distributed scatterers) with atmospheric and orbital corrections.', time: '1–3 weeks' },
+      { title: 'Acquire', text: 'We download the free Sentinel-1 and NISAR archives and, where a site needs it, add commercial imagery or install corner reflectors.', time: 'About a week' },
+      { title: 'Process', text: 'Full-resolution multi-temporal InSAR (PS, SBAS, distributed scatterers) with the latest atmospheric and orbital corrections.', time: '1–3 weeks' },
       { title: 'Validate', text: 'Cross-checks against GNSS, levelling or your own sensors. Every point carries its uncertainty.', time: 'Included' },
       { title: 'Deliver and monitor', text: 'Portal, GIS layers and a written report, then an update with every new pass.', time: 'Ongoing' },
     ],
@@ -335,14 +339,14 @@ const en = {
     covers: { urban: 'Urban', suburban: 'Suburban', agri: 'Farmland', arid: 'Desert or bare rock', veg: 'Forest or vegetated mountains' },
     need: 'What you need',
     needs: { history: 'History only', monitor: 'History and monitoring' },
-    detail: 'Level of detail',
-    details: { regional: 'Regional, free Sentinel-1', asset: 'Asset level, X-band' },
+    detail: 'Imagery',
+    details: { regional: 'Free (Sentinel-1, NISAR)', asset: 'Commercial X-band' },
     verdicts: { good: 'Well suited', ok: 'Feasible, with care', hard: 'Challenging' },
     reasons: {
       good: 'Plenty of stable reflectors and good coherence are expected here.',
       agri: 'Ploughing and crops break coherence in fields. We use distributed-scatterer processing and rely on roads, canals and buildings.',
-      vegC: 'Vegetation lowers coherence at C- and X-band. Expect fewer points on natural ground; L-band data or corner reflectors close the gaps.',
-      vegHard: 'Dense vegetation at C- and X-band. We recommend L-band data (NISAR, ALOS-4) and corner reflectors at critical points.',
+      vegC: 'Vegetation lowers coherence at C- and X-band. Expect fewer points on natural ground; NISAR L-band data or corner reflectors close the gaps.',
+      vegHard: 'Dense vegetation at C- and X-band. We recommend free NISAR L-band data and corner reflectors at critical points.',
     },
     out: {
       data: 'Recommended data',
@@ -350,17 +354,18 @@ const en = {
       points: 'Expected measurement points',
       first: 'First results',
       updates: 'Updates',
+      imagery: 'Imagery cost',
       budget: 'Indicative budget',
     },
     data: {
-      s1: 'Sentinel-1 C-band, ascending and descending, archive from October 2014',
-      x: 'High-resolution X-band (TerraSAR-X, COSMO-SkyMed, ICEYE), 1–3 m pixels',
-      l: 'plus L-band (NISAR, ALOS-4) for vegetated ground',
+      s1: 'Free Sentinel-1 C-band, ascending and descending, archive from October 2014',
+      x: 'Commercial X-band (TerraSAR-X, COSMO-SkyMed, ICEYE), 1–3 m pixels',
+      l: 'plus free NISAR L-band for vegetated ground',
     },
     methods: {
-      ps: 'Persistent scatterers (PS), with SBAS for open ground',
+      ps: 'Full-resolution persistent scatterers (PS), with SBAS for open ground',
       sbas: 'SBAS and distributed scatterers, decomposed into vertical and east–west',
-      mixed: 'PS and distributed scatterers combined, with acceleration detection',
+      mixed: 'PS and distributed scatterers combined at full resolution, with acceleration detection',
     },
     perKm: 'per km²',
     weeks: 'weeks',
@@ -368,6 +373,7 @@ const en = {
     unit: 'km²',
     densityCap: 'One square kilometre at this density, one dot for every 25 points',
     updates: { s1: 'Every 6–12 days', x: 'Every 1–4 days, tasked', none: 'One-off delivery' },
+    imagery: { free: 'None: free, open data', paid: 'Commercial imagery, quoted separately' },
     xNote: 'New X-band acquisitions need about 15–20 passes before trends are reliable, unless an archive exists.',
     budget: '[[Pricing to be defined]]',
     send: 'Send this scope',
@@ -413,25 +419,26 @@ const en = {
     a: 'Common practice',
     b: 'SARV',
     rows: [
+      ['Price', 'Commercial imagery often included in the price', 'Built on free, open Sentinel-1 and NISAR data: you pay for analysis, not imagery'],
+      ['Resolution', 'Often averaged (multilooked) to save processing time', 'Full resolution, with no averaging: points on individual structures'],
+      ['Quality', 'Best effort', 'Guaranteed: quality-checked, validated, with an uncertainty on every point'],
       ['Getting started', 'A quote after a sales call', 'Online feasibility in a minute and a free historical snapshot'],
       ['What you receive', 'A velocity map and a point file', 'Points plus per-asset engineering metrics and a written interpretation'],
-      ['Uncertainty', 'In a methods annex, if at all', 'On every point and every metric, with quality flags'],
       ['Alerts', 'Periodic PDF reports', 'Threshold alerts by email, SMS, Telegram, WhatsApp or webhook'],
-      ['Validation', 'An optional extra', 'GNSS and levelling cross-checks included where data exist'],
-      ['Satellites', 'Often tied to one constellation', 'Mission-independent: Sentinel-1, NISAR, ALOS and X-band'],
-      ['Language', 'English', 'English and Persian, with local field support'],
+      ['Satellites', 'Often tied to one constellation', 'Free open missions first, commercial data when a site needs it'],
     ],
   },
 
   plans: {
-    title: 'Ways to work with us',
+    title: 'Competitive prices, guaranteed quality',
+    lead: 'We build on free, open satellite data, so your quote covers analysis, not imagery. That keeps our prices among the most competitive on the market, with no compromise on processing or quality.',
     items: [
       {
         name: 'Snapshot',
         for: 'One-off historical analysis',
         price: '[[from 0,000]]',
         unit: 'per site',
-        features: ['Archive analysis from 2014', 'Velocity map and time series', 'GIS files and PDF report', 'One review call'],
+        features: ['Archive analysis from 2014', 'Full-resolution velocity map and time series', 'GIS files and PDF report', 'One review call'],
       },
       {
         name: 'Monitor',
@@ -472,6 +479,14 @@ const en = {
   faq: {
     title: 'Questions engineers ask us',
     items: [
+      {
+        q: 'Why are your prices so competitive?',
+        a: 'Our core data, from Sentinel-1 and NISAR, is free and open, so there are no imagery fees in your quote. You pay for processing, analysis and interpretation, which is where the value lies.',
+      },
+      {
+        q: 'What does guaranteed quality mean?',
+        a: 'Every delivery goes through the same quality checks, is validated against GNSS, levelling or your own sensors where they exist, and reports an uncertainty for every point. [[If a result misses the specification we agreed, we reprocess it at no extra cost.]]',
+      },
       {
         q: 'How accurate is InSAR?',
         a: 'On long time series of stable reflectors, velocities are typically precise to 1–2 mm per year and single measurements to a few millimetres. Precision depends on the number of images, the reflector and the atmosphere, so we report it for every point.',
@@ -523,7 +538,7 @@ const en = {
     services: {
       title: 'Services',
       h1: 'InSAR services, from one look back to continuous alerts',
-      lead: 'Choose a one-off historical analysis, continuous monitoring or a national programme. The processing is the same rigorous chain; what changes is how often you hear from us.',
+      lead: 'Choose a one-off historical analysis, continuous monitoring or a national programme. The processing is the same rigorous, full-resolution chain; what changes is how often you hear from us.',
       includesTitle: 'Every delivery includes',
       includes: [
         'Point data with velocity, time series, coherence and uncertainty',
@@ -542,7 +557,7 @@ const en = {
     technology: {
       title: 'Technology',
       h1: 'The method behind the millimetres',
-      lead: 'Multi-temporal InSAR, done carefully: the right satellites, rigorous corrections, honest uncertainties and validation against ground truth.',
+      lead: 'Full-resolution, multi-temporal InSAR with the latest robust methods: free open data, rigorous corrections, honest uncertainties and validation against ground truth.',
       methodsTitle: 'Methods we choose between',
       methodCols: ['Method', 'Best for', 'How it works'],
       methods: [
@@ -556,8 +571,8 @@ const en = {
       satTitle: 'Satellites',
       satCols: ['Mission', 'Band, wavelength', 'Typical pixel', 'Revisit', 'Archive from', 'Access'],
       sats: [
-        ['Sentinel-1', 'C, 5.5 cm', '5 × 20 m', '6–12 days', '2014', 'Open'],
-        ['NISAR', 'L 24 cm, S 9 cm', '3–10 m', '12 days', '2025', 'Open'],
+        ['Sentinel-1', 'C, 5.5 cm', '5 × 20 m', '6–12 days', '2014', 'Free and open'],
+        ['NISAR', 'L 24 cm, S 9 cm', '3–10 m', '12 days', '2025', 'Free and open'],
         ['ALOS-2, ALOS-4', 'L, 23.8 cm', '3–10 m', '14 days', '2014', 'Commercial'],
         ['SAOCOM', 'L, 23.5 cm', '10 m', '8–16 days', '2018', 'Agency, commercial'],
         ['TerraSAR-X, PAZ', 'X, 3.1 cm', '1–3 m', '11 days', '2007', 'Commercial'],
@@ -565,10 +580,10 @@ const en = {
         ['ICEYE, Capella', 'X, 3.1 cm', '0.5–3 m', 'Daily to tasked', '2019', 'Commercial'],
         ['RADARSAT Constellation', 'C, 5.6 cm', '3–100 m', '4 days', '2019', 'Agency'],
       ],
-      satNote: 'Indicative values; resolution and revisit depend on the acquisition mode and location.',
+      satNote: 'Indicative values; resolution and revisit depend on the acquisition mode and location. Sentinel-1 and NISAR data are free and open and are our default; commercial missions are added on request.',
       chainTitle: 'Our processing chain',
       chain: [
-        ['Coregistration', 'Every image aligned to a common reference to a fraction of a pixel.'],
+        ['Full-resolution coregistration', 'Every image aligned to a common reference to a fraction of a pixel, at the sensor’s full resolution, with no averaging of pixels.'],
         ['Interferogram network', 'Pairs chosen by time and orbital baseline to keep coherence high.'],
         ['Phase unwrapping', 'Wrapped phase turned into continuous displacement, with checks for unwrapping errors.'],
         ['Atmospheric correction', 'Weather-model and data-driven corrections remove water-vapour delays.'],

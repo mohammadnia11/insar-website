@@ -12,7 +12,10 @@ const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.s
 ---
 <section class:list={['band', band, 'plans']} id="plans" aria-labelledby="plans-title">
   <div class="wrap">
-    <h2 id="plans-title" class="h2 plans-title">{p.title}</h2>
+    <div class="sec-head plans-head">
+      <h2 id="plans-title" class="h2">{p.title}</h2>
+      <p class="lead">{p.lead}</p>
+    </div>
     <ul class="plans-list">
       {p.items.map((it, i) => (
         <li class:list={['plan', { 'plan--key': i === 1 }]}>
@@ -31,7 +34,7 @@ const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.s
 </section>
 
 <style>
-  .plans-title { margin-bottom: clamp(32px, 4vw, 48px); }
+  .plans-head .h2 { max-width: 16ch; }
   .plans-list { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-radius: var(--r-lg); background: #fff; border: 1px solid var(--rule); }
   .plan { display: grid; gap: 10px; align-content: start; padding: clamp(24px, 3vw, 36px); border-inline-start: 1px solid var(--rule); position: relative; }
   .plan:first-child { border-inline-start: 0; }

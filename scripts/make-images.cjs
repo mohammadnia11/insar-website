@@ -33,7 +33,13 @@ const mark = fs.readFileSync(path.join(pub, 'brand', 'sarv-mark-on-dark.svg'), '
   // Social cards (1200 x 630) from the live hero map
   for (const lang of ['en', 'fa']) {
     const p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-    await p.goto(`${base}${lang === 'fa' ? '/fa/' : '/'}`, { waitUntil: 'networkidle' });
+    const res = await p.goto(`${base}${lang === 'fa' ? '/fa/' : '/'}`, { waitUntil: 'networkidle' });
+    if (!res || !res.ok()) {
+      // The Persian pages are switched off (SITE.persian = false): keep the existing og-fa.jpg.
+      console.log(`skipped og-${lang}.jpg (page not built)`);
+      await p.close();
+      continue;
+    }
     await p.addStyleTag({
       content: `.hdr,.scope,.collar,.card,.ring,.skip{display:none!important}
         .hero{min-height:630px!important;height:630px}

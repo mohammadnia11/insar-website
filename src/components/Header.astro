@@ -30,10 +30,12 @@ const here = Astro.url.pathname;
       </ul>
     </nav>
     <div class="hdr-act">
-      <a class="hdr-lang" href={altPath(lang, here)} hreflang={other} lang={other} title={t.nav.langTitle}>
-        <Icon name="globe" size={18} />
-        <span>{t.nav.lang}</span>
-      </a>
+      {SITE.persian && (
+        <a class="hdr-lang" href={altPath(lang, here)} hreflang={other} lang={other} title={t.nav.langTitle}>
+          <Icon name="globe" size={18} />
+          <span>{t.nav.lang}</span>
+        </a>
+      )}
       <a class="btn btn--light btn--sm hdr-cta" href={path(lang, '/contact/')}>{t.nav.cta}</a>
       <button class="hdr-menu" type="button" aria-expanded="false" aria-controls="mnav" data-menu>
         <Icon name="menu" size={22} class="i-open" />

@@ -52,7 +52,7 @@ const other = lang === 'en' ? 'fa' : 'en';
     <ul>
       <li><a href="#"><R t={t.footer.privacy} /></a></li>
       <li><a href="#"><R t={t.footer.terms} /></a></li>
-      <li><a href={altPath(lang, here)} hreflang={other} lang={other}>{t.nav.lang}</a></li>
+      {SITE.persian && <li><a href={altPath(lang, here)} hreflang={other} lang={other}>{t.nav.lang}</a></li>}
     </ul>
   </div>
   {SITE.draft && <p class="wrap ftr-draft"><span class="ph">{lang === 'fa' ? 'نمونه' : 'Sample'}</span> {t.footer.draft}</p>}

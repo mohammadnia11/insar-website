@@ -25,7 +25,7 @@ const ld = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: SITE.name,
-  alternateName: SITE.nameFa,
+  ...(SITE.persian ? { alternateName: SITE.nameFa } : {}),
   url: site.href,
   logo: new URL('/brand/sarv-mark.svg', site).href,
   description: plain(t.meta.description),
@@ -40,9 +40,9 @@ const ld = {
     <meta name="description" content={desc} />
     {SITE.draft && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={self} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="fa" href={faUrl} />
-    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    {SITE.persian && <link rel="alternate" hreflang="en" href={enUrl} />}
+    {SITE.persian && <link rel="alternate" hreflang="fa" href={faUrl} />}
+    {SITE.persian && <link rel="alternate" hreflang="x-default" href={enUrl} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

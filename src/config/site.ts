@@ -23,6 +23,12 @@ export const SITE = {
   formEndpoint: '',
   /** Free snapshot offer, used across the site */
   snapshot: { maxKm2: '[[25]]', days: '[[5]]' },
+  /**
+   * Persian (فارسی) version. Off for now: no /fa/ pages and no language switch.
+   * To bring it back: set true, rename src/pages/_fa to src/pages/fa, and check that
+   * src/i18n/fa.ts has every string that src/i18n/en.ts has.
+   */
+  persian: false,
   /** true = placeholders are highlighted. Set to false before launch. */
   draft: true,
   year: 2026,

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/ui/Icon.astro';
 import en from '../i18n/en';
 import fa from '../i18n/fa';
+import { SITE } from '../config/site';
 const a = en.pages.notFound;
 const b = fa.pages.notFound;
 ---
@@ -20,11 +21,13 @@ const b = fa.pages.notFound;
         <p class="lead">{a.text}</p>
         <a class="btn btn--light" href="/"><Icon name="arrow-right" size={18} />{a.home}</a>
       </div>
-      <div lang="fa" dir="rtl" class="nf-fa">
-        <h2 class="h3">{b.h1}</h2>
-        <p>{b.text}</p>
-        <a class="link" href="/fa/">{b.home}</a>
-      </div>
+      {SITE.persian && (
+        <div lang="fa" dir="rtl" class="nf-fa">
+          <h2 class="h3">{b.h1}</h2>
+          <p>{b.text}</p>
+          <a class="link" href="/fa/">{b.home}</a>
+        </div>
+      )}
     </div>
   </section>
 </Base>
