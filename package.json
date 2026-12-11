@@ -14,7 +14,6 @@
     "@fontsource-variable/martian-mono": "^5.3.1",
     "@fontsource-variable/noto-kufi-arabic": "^5.3.1",
     "@fontsource-variable/vazirmatn": "^5.3.1",
-    "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/reem-kufi": "^5.3.1",
     "astro": "^7.5.0",
     "lucide-static": "^1.89.0"
