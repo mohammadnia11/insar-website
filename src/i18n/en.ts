@@ -191,6 +191,11 @@ const en = {
     ],
   },
 
+  scenes: {
+    label: 'Where ground motion matters',
+    note: 'Illustrations, not project results',
+    items: ['Land subsidence', 'Urban buildings', 'Bridges', 'Dams', 'Airports', 'Oil and gas'],
+  },
   industries: {
     title: 'Built for the ground your assets stand on',
     lead: 'Choose a sector to see what we measure there.',

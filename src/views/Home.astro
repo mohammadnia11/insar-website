@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Hero from '../components/home/Hero.astro';
 import Missions from '../components/home/Missions.astro';
 import Industries from '../components/home/Industries.astro';
+import Scenes from '../components/home/Scenes.astro';
 import type { Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -11,5 +12,6 @@ const { lang } = Astro.props;
 <Base lang={lang}>
   <Hero lang={lang} />
   <Industries lang={lang} />
+  <Scenes lang={lang} />
   <Missions lang={lang} />
 </Base>

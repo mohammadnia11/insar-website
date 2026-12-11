@@ -1,0 +1,44 @@
+---
+import { getDict, type Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = getDict(lang).scenes;
+const files = ['subsidence', 'city', 'bridge', 'dam', 'airport', 'refinery'];
+---
+<section class="sc" aria-labelledby="sc-title">
+  <div class="wrap">
+    <div class="sc-head">
+      <h2 id="sc-title" class="sc-label">{s.label}</h2>
+      <p class="sc-note">{s.note}</p>
+    </div>
+    <ul class="sc-row" role="list">
+      {files.map((f, i) => (
+        <li class="sc-card">
+          <img src={`/scenes/${f}.webp`} alt="" width="640" height="360" loading="lazy" decoding="async" />
+          <span>{s.items[i]}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .sc { background: var(--ink); color: #fff; padding-block: clamp(28px, 3.2vw, 40px); }
+  .sc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 16px; }
+  .sc-label { margin: 0; font: 600 12px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #46d3c9; }
+  .sc-note { margin: 0; font: 400 11px/1.3 var(--mono); color: rgba(255, 255, 255, 0.45); }
+  .sc-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .sc-card { position: relative; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #18223a; }
+  .sc-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; display: block; transition: transform 0.6s var(--ease); }
+  .sc-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 13, 25, 0.82), rgba(8, 13, 25, 0) 55%); pointer-events: none; }
+  .sc-card span { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 1; font: 600 12.5px/1.25 var(--font); }
+  .sc-card:hover img { transform: scale(1.06); }
+  @media (max-width: 900px) {
+    .sc-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 46%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); scroll-padding-inline: var(--gut); }
+    .sc-row::-webkit-scrollbar { display: none; }
+    .sc-card { scroll-snap-align: start; }
+  }
+  @media (max-width: 560px) { .sc-row { grid-auto-columns: 64%; } }
+  @media (prefers-reduced-motion: reduce) { .sc-card img { transition: none; } }
+</style>
