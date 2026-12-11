@@ -31,7 +31,7 @@ for (const file of walk(out)) {
   if (file.endsWith('.html')) {
     const depth = path.relative(out, path.dirname(file)).split(path.sep).filter(Boolean).length;
     let s = fs.readFileSync(file, 'utf8');
-    s = s.replace(/\s(href|src|action|data-contact)="(\/(?!\/)[^"]*)"/g, (_, a, u) => ` ${a}="${rel(u, depth)}"`);
+    s = s.replace(/\s(href|src|poster|action|data-contact)="(\/(?!\/)[^"]*)"/g, (_, a, u) => ` ${a}="${rel(u, depth)}"`);
     if (summary && !s.includes('name="claude:search"')) s = s.replace('</title>', `</title><meta name="claude:search" content="${esc(summary)}">`);
     fs.writeFileSync(file, s);
     n++;
