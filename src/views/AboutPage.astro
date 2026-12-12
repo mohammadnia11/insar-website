@@ -57,16 +57,22 @@ const email = plain(SITE.email);
           <p class="ab-role">{pg.founder.role}</p>
           <h3 class="ab-f-name"><R t={pg.founder.name} /></h3>
           <p class="ab-bio">{pg.founder.bio}</p>
+          <dl class="ab-f-stats">
+            {pg.founder.stats.map(([v, l]) => <div><dt>{l}</dt><dd>{v}</dd></div>)}
+          </dl>
           <div class="ab-f-meta">
             <div>
               <p class="ab-f-k">{pg.founder.focusTitle}</p>
               <ul class="ticks">{pg.founder.focus.map((f) => <li>{f}</li>)}</ul>
             </div>
-            <div class="ab-f-side">
-              <p><R t={pg.founder.edu} /></p>
-              <p><R t={pg.founder.links} /></p>
+            <div>
+              <p class="ab-f-k">{pg.founder.eduTitle}</p>
+              <ul class="ticks">{pg.founder.edu.map((f) => <li>{f}</li>)}</ul>
             </div>
           </div>
+          <p class="ab-f-links">
+            {pg.founder.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.label}<Icon name="arrow-up-right" size={14} /></a>)}
+          </p>
         </div>
       </article>
       <dl class="ab-creds" aria-label={pg.credTitle}>
@@ -106,10 +112,17 @@ const email = plain(SITE.email);
   .ab-face { width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--rule); object-fit: cover; border-radius: calc(var(--r-lg) - 4px); background: linear-gradient(160deg, #eef2f7, #dfe6ef); }
   .ab-f-body { display: grid; gap: 10px; }
   .ab-f-name { font-size: clamp(26px, 2.6vw, 34px); font-weight: 680; letter-spacing: -0.02em; line-height: 1.1; }
-  .ab-f-meta { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px 32px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  .ab-f-meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 32px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--rule); }
   .ab-f-k { font-size: 12.5px; font-weight: 640; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; }
   .ab-founder .ticks { font-size: 15px; color: var(--ink-2); gap: 6px; }
-  .ab-f-side { display: grid; gap: 8px; align-content: start; font-size: 15px; color: var(--ink-2); }
+  .ab-f-stats { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 6px 0 0; }
+  .ab-f-stats div { display: flex; flex-direction: column; }
+  .ab-f-stats dd { order: -1; }
+  .ab-f-stats dd { margin: 0; font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--lapis); }
+  .ab-f-stats dt { font-size: 13px; color: var(--ink-3); margin-top: 4px; max-width: 20ch; }
+  .ab-f-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .ab-f-links a { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 13.5px; font-weight: 560; color: var(--ink-2); text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+  .ab-f-links a:hover { border-color: var(--lapis); color: var(--lapis); }
   .ab-role { color: var(--lapis); font-weight: 600; font-size: 15.5px; }
   .ab-bio { color: var(--ink-2); font-size: 17px; max-width: 60ch; }
   .ab-creds { margin: clamp(40px, 5vw, 64px) 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
