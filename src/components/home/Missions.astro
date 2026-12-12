@@ -1,6 +1,7 @@
 ---
 import Icon from '../ui/Icon.astro';
 import R from '../ui/R.astro';
+import SatArt from './SatArt.astro';
 import { getDict, path, digits, type Lang } from '../../i18n';
 import { SITE } from '../../config/site';
 
@@ -19,8 +20,8 @@ const wave = (cm: number) => {
   return d;
 };
 const open = [
-  { cm: 5.5, tone: 'turq' },
-  { cm: 24, tone: 'lapis' },
+  { cm: 5.5, tone: 'turq', art: 's1' as const },
+  { cm: 24, tone: 'gold', art: 'nisar' as const },
 ];
 const qIcons = ['grid', 'layers', 'badge'] as const;
 const c = t.cta;
@@ -38,13 +39,14 @@ const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.s
     <div class="od-grid">
       {m.open.map((it, i) => (
         <article class={`od-m od-m--${open[i].tone}`}>
-          <svg class="od-wave" viewBox={`0 0 ${W} 32`} preserveAspectRatio="none" aria-hidden="true"><path d={wave(open[i].cm)} /></svg>
+          <div class="od-art"><SatArt kind={open[i].art} /></div>
           <div class="od-m-head">
             <h3 class="od-name">{it.name}</h3>
             <span class="od-tag"><Icon name="check" size={15} stroke={2.4} />{m.openTag}</span>
           </div>
           <p class="od-band">{it.band} · {it.by}</p>
           <ul class="ticks">{it.facts.map((x) => <li>{x}</li>)}</ul>
+          <svg class="od-wave" viewBox={`0 0 ${W} 32`} preserveAspectRatio="none" aria-hidden="true"><path d={wave(open[i].cm)} /></svg>
         </article>
       ))}
       <ul class="od-q">
@@ -74,16 +76,24 @@ const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.s
 
   .od { --band: clamp(56px, 6vw, 88px); }
   .od-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: stretch; }
-  .od-m { position: relative; display: grid; gap: 8px; align-content: start; padding: 0 clamp(20px, 2.4vw, 28px) clamp(22px, 2.4vw, 28px); border-radius: var(--r-lg); overflow: hidden; }
-  .od-m--turq { background: var(--turq-tint); --tone: var(--turq-deep); }
-  .od-m--lapis { background: var(--lapis-tint); --tone: var(--lapis); }
-  .od-wave { display: block; max-width: none; width: calc(100% + 2 * clamp(20px, 2.4vw, 28px)); height: 40px; margin: 18px calc(-1 * clamp(20px, 2.4vw, 28px)) 10px; fill: none; stroke: var(--tone); stroke-width: 2.2; stroke-linecap: round; }
+  /* the two open missions as night-sky cards, each satellite drawn above its facts */
+  .od-m { position: relative; display: grid; gap: 8px; align-content: start; padding: 0 clamp(20px, 2.4vw, 28px) 0; border-radius: var(--r-lg); overflow: hidden; color: #e8edf6; isolation: isolate;
+    background: radial-gradient(120% 70% at 50% 118%, color-mix(in srgb, var(--tone) 28%, transparent), transparent 60%), radial-gradient(1px 1px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 78% 12%, #fff9, transparent), radial-gradient(1.2px 1.2px at 64% 34%, #fff6, transparent), radial-gradient(1px 1px at 30% 40%, #fff5, transparent), radial-gradient(1px 1px at 90% 44%, #fff7, transparent), linear-gradient(160deg, #13203a, #0b1325 70%);
+    border: 1px solid rgb(255 255 255 / 0.06); box-shadow: 0 24px 48px -32px rgb(8 13 25 / 0.7); }
+  .od-m--turq { --tone: #46d3c9; }
+  .od-m--gold { --tone: #f2b950; }
+  .od-art { margin: 16px calc(-1 * clamp(20px, 2.4vw, 28px)) 0; height: clamp(120px, 11vw, 150px); display: grid; place-items: center; }
+  .od-art :global(.sat-art) { width: 100%; height: 100%; animation: od-float 7s ease-in-out infinite alternate; }
+  .od-m--gold .od-art :global(.sat-art) { animation-delay: -3s; }
+  @keyframes od-float { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
   .od-m-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-  .od-name { font-size: 26px; font-weight: 680; font-stretch: 110%; letter-spacing: -0.015em; }
-  .od-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px 4px 9px; border-radius: 999px; background: var(--tone); color: #fff; font-size: 13.5px; font-weight: 620; white-space: nowrap; }
-  .od-band { font-size: 15px; color: var(--ink-2); margin-bottom: 8px; }
-  .od-m .ticks { font-size: 15.5px; gap: 8px; }
+  .od-name { font-size: 24px; font-weight: 680; font-stretch: 110%; letter-spacing: -0.015em; color: #fff; }
+  .od-tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); font-size: 12.5px; font-weight: 620; white-space: nowrap; }
+  .od-band { font: 500 12px/1.4 var(--mono); letter-spacing: 0.02em; color: rgb(232 237 246 / 0.6); margin-bottom: 6px; }
+  .od-m .ticks { font-size: 15px; gap: 7px; color: #dfe5f0; }
   .od-m .ticks li::before { background: var(--tone); }
+  .od-wave { display: block; max-width: none; width: calc(100% + 2 * clamp(20px, 2.4vw, 28px)); height: 34px; margin: 14px calc(-1 * clamp(20px, 2.4vw, 28px)) 12px; fill: none; stroke: var(--tone); stroke-opacity: 0.85; stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 60%, transparent)); }
+  @media (prefers-reduced-motion: reduce) { .od-art :global(.sat-art) { animation: none; } }
 
   .od-q { list-style: none; display: grid; gap: 18px; align-content: center; padding: 22px clamp(20px, 2.4vw, 28px); border: 1px solid var(--rule); border-radius: var(--r-lg); }
   .od-q li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -91,8 +101,8 @@ const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.s
   .od-q p { color: var(--ink-2); font-size: 14.5px; line-height: 1.45; }
   .od-q-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
   .od-q-ico--0 { background: var(--turq-tint); color: var(--turq-deep); }
-  .od-q-ico--1 { background: var(--lapis-tint); color: var(--lapis); }
-  .od-q-ico--2 { background: #fdf0d5; color: #8a5600; }
+  .od-q-ico--1 { background: #fdf0d5; color: #8a5600; }
+  .od-q-ico--2 { background: var(--lapis-tint); color: var(--lapis); }
 
   .od-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; }
   .od-more-t { font-size: 14.5px; font-weight: 640; color: var(--ink-2); }

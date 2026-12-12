@@ -1,0 +1,75 @@
+---
+/* Stylised drawings of the two open radar missions, true to their real silhouettes:
+   Sentinel-1 with its long, flat C-band antenna and two solar wings;
+   NISAR with its 12 m gold mesh reflector on a boom and its solar arrays. */
+interface Props { kind: 's1' | 'nisar' }
+const { kind } = Astro.props;
+const id = `sa-${kind}`;
+const ribs = Array.from({ length: 18 }, (_, i) => {
+  const a = (i / 18) * Math.PI * 2;
+  return `M88 52L${(88 + 62 * Math.cos(a)).toFixed(1)} ${(52 + 24 * Math.sin(a)).toFixed(1)}`;
+}).join('');
+const cells = (x: number, y: number, w: number, h: number, nx: number, ny: number) => {
+  let d = '';
+  for (let i = 1; i < nx; i++) d += `M${x + (w * i) / nx} ${y}v${h}`;
+  for (let j = 1; j < ny; j++) d += `M${x} ${y + (h * j) / ny}h${w}`;
+  return d;
+};
+---
+{kind === 's1' ? (
+  <svg class="sat-art" viewBox="0 0 320 150" aria-hidden="true">
+    <defs>
+      <linearGradient id={`${id}-sol`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a63c9" /><stop offset="0.55" stop-color="#1c3787" /><stop offset="1" stop-color="#2d52b6" /></linearGradient>
+      <linearGradient id={`${id}-foil`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8a" /><stop offset="0.5" stop-color="#c99a3a" /><stop offset="1" stop-color="#f0cf72" /></linearGradient>
+      <linearGradient id={`${id}-ant`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6a82" /><stop offset="1" stop-color="#2b3448" /></linearGradient>
+      <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46d3c9" stop-opacity="0.35" /><stop offset="1" stop-color="#46d3c9" stop-opacity="0" /></linearGradient>
+    </defs>
+    <path d="M140 92L96 150H236L190 92Z" fill={`url(#${id}-beam)`} />
+    <g transform="rotate(-8 160 70)">
+      <!-- solar wings -->
+      <path d="M128 58L30 34L22 62L124 72Z" fill={`url(#${id}-sol)`} stroke="#8fb0ff" stroke-opacity="0.5" stroke-width="0.8" />
+      <path d="M30 34L22 62M54 40L47 65M78 46L72 67M102 52L97 70M26 48L126 65" stroke="#8fb0ff" stroke-opacity="0.35" stroke-width="0.7" fill="none" />
+      <path d="M192 58L290 34L298 62L196 72Z" fill={`url(#${id}-sol)`} stroke="#8fb0ff" stroke-opacity="0.5" stroke-width="0.8" />
+      <path d="M290 34L298 62M266 40L273 65M242 46L248 67M218 52L223 70M294 48L194 65" stroke="#8fb0ff" stroke-opacity="0.35" stroke-width="0.7" fill="none" />
+      <path d="M124 64H136M184 64H196" stroke="#c9d3e6" stroke-width="2" />
+      <!-- bus -->
+      <path d="M136 46L160 38L184 46V78L160 86L136 78Z" fill={`url(#${id}-foil)`} />
+      <path d="M160 38V86M136 46L160 54L184 46" stroke="#8a6620" stroke-opacity="0.45" stroke-width="0.8" fill="none" />
+      <path d="M136 46L160 54V86L136 78Z" fill="#000" fill-opacity="0.16" />
+      <!-- the long C-band antenna, edge on beneath the bus -->
+      <rect x="64" y="86" width="192" height="9" rx="1.5" fill={`url(#${id}-ant)`} stroke="#9aa6bd" stroke-opacity="0.5" stroke-width="0.7" />
+      <path d={cells(64, 86, 192, 9, 14, 1)} stroke="#c3cbda" stroke-opacity="0.35" stroke-width="0.7" />
+      <path d="M150 86V80M170 86V80" stroke="#c9d3e6" stroke-width="1.6" />
+      <circle cx="172" cy="40" r="2.4" fill="#e9eef7" />
+    </g>
+  </svg>
+) : (
+  <svg class="sat-art" viewBox="0 0 320 150" aria-hidden="true">
+    <defs>
+      <radialGradient id={`${id}-dish`} cx="0.42" cy="0.4" r="0.7"><stop offset="0" stop-color="#ffe7a6" /><stop offset="0.55" stop-color="#e2a945" /><stop offset="1" stop-color="#8a5a12" /></radialGradient>
+      <linearGradient id={`${id}-sol`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a63c9" /><stop offset="0.55" stop-color="#1c3787" /><stop offset="1" stop-color="#2d52b6" /></linearGradient>
+      <linearGradient id={`${id}-foil`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8a" /><stop offset="0.5" stop-color="#c99a3a" /><stop offset="1" stop-color="#f0cf72" /></linearGradient>
+      <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b950" stop-opacity="0.32" /><stop offset="1" stop-color="#f2b950" stop-opacity="0" /></linearGradient>
+    </defs>
+    <path d="M60 70L30 150H170L118 70Z" fill={`url(#${id}-beam)`} />
+    <!-- 12 m mesh reflector, seen obliquely -->
+    <ellipse cx="88" cy="52" rx="64" ry="26" fill={`url(#${id}-dish)`} fill-opacity="0.92" />
+    <path d={ribs} stroke="#fff3cf" stroke-opacity="0.5" stroke-width="0.7" fill="none" />
+    <ellipse cx="88" cy="52" rx="64" ry="26" fill="none" stroke="#ffe7a6" stroke-width="1.6" />
+    <ellipse cx="88" cy="52" rx="38" ry="15.5" fill="none" stroke="#fff3cf" stroke-opacity="0.35" stroke-width="0.7" />
+    <!-- boom from the bus to the reflector -->
+    <path d="M196 88L150 62L104 66" stroke="#d9e0ee" stroke-width="2.4" fill="none" stroke-linejoin="round" />
+    <circle cx="150" cy="62" r="2.6" fill="#d9e0ee" />
+    <!-- solar arrays -->
+    <path d="M226 74L306 54L312 80L230 92Z" fill={`url(#${id}-sol)`} stroke="#8fb0ff" stroke-opacity="0.5" stroke-width="0.8" />
+    <path d="M246 69L252 87M266 64L272 85M286 59L292 82M228 83L309 67" stroke="#8fb0ff" stroke-opacity="0.35" stroke-width="0.7" fill="none" />
+    <path d="M218 84H228" stroke="#c9d3e6" stroke-width="2" />
+    <!-- bus with its radar electronics -->
+    <path d="M190 76L206 70L222 76V102L206 108L190 102Z" fill={`url(#${id}-foil)`} />
+    <path d="M190 76L206 82L222 76M206 82V108" stroke="#8a6620" stroke-opacity="0.45" stroke-width="0.8" fill="none" />
+    <path d="M190 76L206 82V108L190 102Z" fill="#000" fill-opacity="0.16" />
+    <rect x="180" y="86" width="10" height="16" rx="1.5" fill="#cfd6e4" />
+    <path d="M182 90h6M182 94h6M182 98h6" stroke="#7d889e" stroke-width="0.8" />
+    <circle cx="214" cy="73" r="2.2" fill="#e9eef7" />
+  </svg>
+)}
