@@ -37,7 +37,7 @@ const org = {
   logo: new URL('/brand/sarv-mark.png', site).href,
   description: plain(t.meta.description),
   ...(SITE.email ? { email: SITE.email } : {}),
-  founder: { '@type': 'Person', name: t.pages.about.founder.name },
+  founder: { '@type': 'Person', name: plain(t.pages.about.founder.name).replace(/^Dr\s+/, ''), honorificPrefix: 'Dr' },
   ...(SITE.social.some((s) => s.href) ? { sameAs: SITE.social.filter((s) => s.href).map((s) => s.href) } : {}),
 };
 const ld = { '@context': 'https://schema.org', '@graph': [org, { '@type': 'WebPage', url: self, name: pageTitle, description: desc, isPartOf: { '@type': 'WebSite', url: site.href, name: SITE.name } }, ...extra] };

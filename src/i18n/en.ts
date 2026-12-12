@@ -579,12 +579,12 @@ const en = {
     },
     about: {
       title: 'About',
-      desc: 'SARV was founded by InSAR scientist Mohammadhossein Mohammadnia to bring peer-reviewed satellite deformation methods to engineers and asset owners.',
+      desc: 'SARV was founded by InSAR scientist Dr Mohammadhossein Mohammadnia to bring peer-reviewed satellite deformation methods to engineers and asset owners.',
       h1: 'Founded by an InSAR scientist, built for engineers',
-      lead: 'SARV was founded by Mohammadhossein Mohammadnia, an InSAR scientist who has measured ground deformation from satellite radar for a decade.',
+      lead: 'SARV was founded by Dr Mohammadhossein Mohammadnia, an InSAR scientist who has measured ground deformation from satellite radar for a decade.',
       mission: 'Our aim: make ground-motion evidence as clear, and as honest about its limits, as an engineering survey.',
       storyTitle: 'Our story',
-      story: 'SARV began in research. Working on remote volcanoes where satellites are the only instruments, Mohammadhossein developed Common-Mode Filtering to separate small deformation signals from atmospheric noise, and with co-authors documented the first known unrest at Taftan volcano, published in Geophysical Research Letters in 2025. The same methods measure the ground under dams, railways, mines and cities. SARV exists to bring that rigour to the engineers and owners who need it.',
+      story: 'SARV began in research. Working on remote volcanoes where satellites are the only instruments, Dr Mohammadnia developed Common-Mode Filtering to separate small deformation signals from atmospheric noise, and with co-authors documented the first known unrest at Taftan volcano, published in Geophysical Research Letters in 2025. The same methods measure the ground under dams, railways, mines and cities. SARV exists to bring that rigour to the engineers and owners who need it.',
       name: 'Why SARV',
       nameText:
         'Sarv is the Persian cypress: it bends in the wind and keeps standing. The name also holds the technology, SAR, the synthetic aperture radar every measurement starts from. Our mark draws a cypress as bands of interferometric colour, circled by a satellite orbit.',
@@ -597,7 +597,7 @@ const en = {
       ],
       teamTitle: 'Founder',
       founder: {
-        name: 'Mohammadhossein Mohammadnia',
+        name: 'Dr Mohammadhossein Mohammadnia',
         role: 'Founder',
         bio: 'An InSAR scientist who has spent ten years measuring ground deformation from satellite radar: salt diapirs in Iran, glaciers in Sweden, and remote, unmonitored volcanoes in Iran and Chad. Developer of Common-Mode Filtering (CMF), a published method that reduces tropospheric noise in InSAR time series. SARV brings that research to engineers.',
         focusTitle: 'Focus',

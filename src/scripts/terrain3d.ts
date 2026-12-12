@@ -62,9 +62,14 @@ export class Terrain3D {
     this.cv.width = Math.round(this.W * this.dpr);
     this.cv.height = Math.round(this.H * this.dpr);
     const wide = this.W >= 900;
+    // the page may place the city: --city-x / --city-y (fractions of the frame), --city-w (fraction of width it may fill)
+    const cs = getComputedStyle(this.cv);
+    const num = (k: string) => { const v = parseFloat(cs.getPropertyValue(k)); return Number.isFinite(v) ? v : NaN; };
+    const fx = num('--city-x'), fy = num('--city-y'), fw = num('--city-w');
     this.S = wide ? Math.min(this.W / 12.4, this.H / 7.4) : Math.min(this.W / 7.2, this.H / 7);
-    this.cx = this.W / 2;
-    this.cy = this.H * (wide ? 0.74 : 0.76);
+    if (fw > 0) this.S = Math.min(this.S, (this.W * fw) / 8.6);
+    this.cx = this.W * (fx > 0 ? fx : 0.5);
+    this.cy = this.H * (fy > 0 ? fy : wide ? 0.74 : 0.76);
   }
 
   generate() {

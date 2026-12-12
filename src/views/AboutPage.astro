@@ -15,7 +15,8 @@ const pg = t.pages.about;
 const f = pg.founder;
 const ld = [{
   '@type': 'Person',
-  name: f.name,
+  name: plain(f.name).replace(/^Dr\s+/, ''),
+  honorificPrefix: 'Dr',
   jobTitle: f.role,
   worksFor: { '@type': 'Organization', name: SITE.name },
   alumniOf: [{ '@type': 'CollegeOrUniversity', name: 'The University of Hong Kong' }, { '@type': 'CollegeOrUniversity', name: 'Institute for Advanced Studies in Basic Sciences' }],
