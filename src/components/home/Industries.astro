@@ -335,8 +335,8 @@ const ids = [...order, 'government'];
 
     <div class="ind-tabs" role="tablist" aria-label={ind.title}>
       {ind.items.map((it) => (
-        <button type="button" role="tab" id={`tab-${it.id}`} aria-controls={`panel-${it.id}`} aria-selected={String(it.id === first)} tabindex={it.id === first ? 0 : -1} data-tab={it.id} style={vars(it.id)}>
-          <Icon name={icons[it.id as keyof typeof icons]} size={18} />{it.name}
+        <button type="button" role="tab" id={`tab-${it.id}`} aria-controls={`panel-${it.id}`} aria-selected={String(it.id === first)} tabindex={it.id === first ? 0 : -1} data-tab={it.id} title={it.name} style={vars(it.id)}>
+          <Icon name={icons[it.id as keyof typeof icons]} size={16} /><span>{it.tab}</span>
         </button>
       ))}
     </div>
@@ -535,15 +535,18 @@ const ids = [...order, 'government'];
 </script>
 
 <style>
-  .ind { --band: clamp(56px, 6vw, 88px); background: var(--wash); }
-  .ind .sec-head { margin-bottom: clamp(24px, 3vw, 36px); }
+  .ind { --band: clamp(44px, 5vw, 72px); background: var(--wash); }
+  .ind .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 32px; flex-wrap: wrap; margin-bottom: 18px; }
+  .ind .sec-head .h2 { font-size: clamp(24px, 2.3vw, 32px); letter-spacing: -0.02em; line-height: 1.15; }
+  .ind .sec-head .lead { font-size: 15px; color: var(--ink-3); }
 
-  .ind-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-  .ind-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: #fff; color: var(--ink-2); font-size: 15px; font-weight: 560; cursor: pointer; transition: background-color 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s; }
+  /* one row: a segmented bar, the chosen sector filled with its colour */
+  .ind-tabs { display: flex; gap: 2px; padding: 4px; margin-bottom: 14px; border: 1px solid var(--rule); border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(12 20 36 / 0.04); }
+  .ind-tabs button { flex: 1 1 0; justify-content: center; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; color: var(--ink-2); font-size: 13.5px; font-weight: 560; white-space: nowrap; cursor: pointer; transition: background-color 0.25s, color 0.25s, box-shadow 0.25s; }
   .ind-tabs button :global(.ico) { color: #8a94a6; transition: color 0.25s; }
-  .ind-tabs button:hover { border-color: var(--c); color: var(--ink); }
+  .ind-tabs button:hover { background: var(--wash); color: var(--ink); }
   .ind-tabs button:hover :global(.ico) { color: var(--tx); }
-  .ind-tabs button[aria-selected='true'] { background: var(--c); border-color: var(--c); color: var(--on); font-weight: 620; box-shadow: 0 8px 18px -10px var(--c); }
+  .ind-tabs button[aria-selected='true'] { background: var(--c); color: var(--on); font-weight: 620; box-shadow: 0 6px 14px -8px var(--c); }
   .ind-tabs button[aria-selected='true'] :global(.ico) { color: var(--on); }
 
   .ind-scene { border-radius: var(--r-lg); border: 1px solid var(--rule); background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgb(12 20 36 / 0.04), 0 22px 44px -32px rgb(12 20 36 / 0.32); }
@@ -590,16 +593,16 @@ const ids = [...order, 'government'];
   .ind-key-bar i { display: block; height: 100%; border-radius: 4px; }
   .ind-key-bar b { position: absolute; top: 11px; transform: translateX(-50%); font: 500 10.5px/1 var(--mono); color: var(--ink-3); }
 
-  .ind-panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 28px clamp(24px, 4vw, 56px); padding: clamp(24px, 3vw, 36px) 4px 0; }
+  .ind-panel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(24px, 3.5vw, 48px); padding: clamp(18px, 2.2vw, 26px) 4px 0; }
   .ind-panel:not([hidden]) { animation: ind-in 0.5s var(--ease); }
   .ind-panel[hidden] { display: none; }
-  .ind-panel .h3 { display: flex; align-items: center; gap: 12px; font-size: 24px; margin-bottom: 14px; }
-  .ind-ico { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--c); color: var(--on); }
-  .ind-label { font-size: 14px; font-weight: 640; color: var(--tx); margin-bottom: 10px; }
-  .ind-ch { font-size: 17.5px; color: var(--ink-2); max-width: 46ch; }
-  .ind-panel .ticks { font-size: 16px; color: var(--ink-2); }
+  .ind-panel .h3 { display: flex; align-items: center; gap: 10px; font-size: 19px; margin-bottom: 10px; }
+  .ind-ico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--c); color: var(--on); }
+  .ind-label { font-size: 12.5px; font-weight: 640; letter-spacing: 0.02em; color: var(--tx); margin-bottom: 8px; }
+  .ind-ch { font-size: 15.5px; color: var(--ink-2); max-width: 46ch; }
+  .ind-panel .ticks { font-size: 14.5px; color: var(--ink-2); }
   .ind-panel .ticks li::before { background: var(--c); }
-  .ind-cad { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule-2); font-size: 15px; color: var(--ink-2); }
+  .ind-cad { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule-2); font-size: 14px; color: var(--ink-2); }
   .ind-cad b { color: var(--ink); font-weight: 640; }
   .ind-cad :global(.ico) { color: var(--tx); flex: none; }
   @keyframes ind-in { from { opacity: 0; transform: translateY(8px); } }
@@ -611,7 +614,8 @@ const ids = [...order, 'government'];
 
   @media (max-width: 960px) { .ind-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ind-challenge { grid-column: 1 / -1; } }
   @media (max-width: 720px) {
-    .ind-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); padding-block: 2px 12px; scrollbar-width: none; }
+    .ind-tabs { overflow-x: auto; scrollbar-width: none; }
+    .ind-tabs::-webkit-scrollbar { display: none; }
     .ind-tabs button { flex: none; }
     .ind-scene { margin-inline: calc(-1 * var(--gut)); border-radius: 0; border-inline: 0; overflow-x: auto; scrollbar-width: none; }
     .ind-scene svg { width: 760px; max-width: none; }

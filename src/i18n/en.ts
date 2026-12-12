@@ -205,6 +205,7 @@ const en = {
     items: [
       {
         id: 'transport',
+        tab: 'Transport',
         name: 'Rail, roads and bridges',
         challenge:
           'Long networks, few instruments. Embankment settlement and slope creep are usually found after they disrupt traffic.',
@@ -214,6 +215,7 @@ const en = {
       },
       {
         id: 'water',
+        tab: 'Subsidence',
         name: 'Water and subsidence',
         challenge:
           'Groundwater over-pumping lowers whole plains by centimetres a year, cracking wells, canals, pipes and buildings.',
@@ -223,6 +225,7 @@ const en = {
       },
       {
         id: 'cities',
+        tab: 'Cities',
         name: 'Cities and construction',
         challenge: 'Tunnels, deep excavations and dewatering move the buildings around them, and claims follow.',
         measure: ['Baseline before construction', 'Settlement troughs during works', 'Recovery after completion'],
@@ -231,6 +234,7 @@ const en = {
       },
       {
         id: 'dams',
+        tab: 'Dams',
         name: 'Dams and reservoirs',
         challenge: 'Dam crests, abutments and reservoir slopes deform with every filling cycle, slowly enough to be missed.',
         measure: ['Crest settlement and deflection', 'Response to reservoir level', 'Reservoir-rim slope creep'],
@@ -239,6 +243,7 @@ const en = {
       },
       {
         id: 'mining',
+        tab: 'Mining',
         name: 'Mining',
         challenge:
           'Pit-wall failures and tailings-dam deformation develop over weeks. Ground radar covers the active face, not the whole lease.',
@@ -248,6 +253,7 @@ const en = {
       },
       {
         id: 'energy',
+        tab: 'Energy',
         name: 'Oil, gas and energy',
         challenge:
           'Production, injection and storage deform the ground above reservoirs, and pipelines cross unstable terrain.',
@@ -257,6 +263,7 @@ const en = {
       },
       {
         id: 'finance',
+        tab: 'Insurance',
         name: 'Insurance and property',
         challenge: 'Underwriters and lenders need to know which addresses sit on moving ground before they price the risk.',
         measure: ['Address-level movement history', 'Portfolio screening', 'Claim validation'],
@@ -265,6 +272,7 @@ const en = {
       },
       {
         id: 'government',
+        tab: 'Government',
         name: 'Government and research',
         challenge: 'Planning and hazard agencies need national evidence, not anecdotes from single sites.',
         measure: ['National subsidence and landslide inventories', 'Earthquake and volcanic deformation', 'Post-disaster damage mapping'],
