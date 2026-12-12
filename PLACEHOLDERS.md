@@ -17,6 +17,12 @@ grep -rn "\[\[" src --include=*.ts --include=*.astro | grep -v "^src/components/
 
 ---
 
+## بنیان‌گذار (صفحهٔ About)
+
+در `src/i18n/en.ts` بخش `pages.about.founder`: نام کامل (`name`)، مدرک و دانشگاه (`edu`) و
+لینک‌های لینکدین و گوگل اسکالر (`links`). عکس در `public/team/founder.webp` است. همین نام در
+جملهٔ اول صفحه (`pages.about.lead`) هم آمده است. بخش تیم فعلاً نمایش داده نمی‌شود.
+
 ## ۱. اطلاعات شرکت (یک جا: `src/config/site.ts`)
 
 | مورد | کلید | الان |

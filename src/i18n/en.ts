@@ -638,8 +638,8 @@ const en = {
     },
     about: {
       title: 'About',
-      h1: 'Founded by InSAR scientists, built for engineers',
-      lead: 'SARV was founded by [[founder names]], researchers with [[00]] years in satellite geodesy and [[00]] peer-reviewed publications on ground deformation.',
+      h1: 'Founded by an InSAR scientist, built for engineers',
+      lead: 'SARV was founded by [[Full name]], an InSAR researcher who measures ground deformation from satellite radar.',
       mission: 'Our aim: make ground-motion data as easy to act on as a weather forecast.',
       storyTitle: 'Our story',
       story: '[[Two or three paragraphs: why you started SARV, the research behind it, the first projects and where the company is going.]]',
@@ -653,12 +653,16 @@ const en = {
         ['Be clear about limits', 'If InSAR cannot answer your question at your site, we tell you before you pay for it.'],
         ['Science in the open', 'We publish our methods and validation, and contribute to open-source InSAR tools.'],
       ],
-      teamTitle: 'Team',
-      team: [
-        { name: '[[Founder name]]', role: '[[Founder and CEO]]', bio: '[[PhD in geophysics; research on InSAR time series and deformation modelling.]]' },
-        { name: '[[Name]]', role: '[[Head of InSAR processing]]', bio: '[[Short biography]]' },
-        { name: '[[Name]]', role: '[[Geotechnical engineer]]', bio: '[[Short biography]]' },
-      ],
+      teamTitle: 'Founder',
+      founder: {
+        name: '[[Full name]]',
+        role: 'Founder and CEO',
+        bio: 'An InSAR researcher working on satellite radar measurement of ground deformation. SARV grew out of that research, with one aim: to put full-resolution InSAR, built on free and open satellite data, in the hands of engineers at a fair price.',
+        focusTitle: 'Focus',
+        focus: ['InSAR time series, persistent and distributed scatterers', 'Sentinel-1 and NISAR processing at full resolution', 'Subsidence, infrastructure and slope monitoring'],
+        edu: '[[Degree, university]]',
+        links: '[[LinkedIn]] · [[Google Scholar]]',
+      },
       credTitle: 'Credentials',
       creds: [
         ['[[00]]', 'peer-reviewed publications'],
