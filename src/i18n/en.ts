@@ -9,6 +9,7 @@ const en = {
       'SARV measures ground movement to the millimetre from satellite radar (InSAR), processed at full resolution from free, open Sentinel-1 and NISAR data, at highly competitive prices.',
   },
   nav: {
+    home: 'Home',
     services: 'Services',
     industries: 'Industries',
     technology: 'Technology',
