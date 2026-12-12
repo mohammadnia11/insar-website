@@ -1,0 +1,89 @@
+---
+import Icon from '../ui/Icon.astro';
+import { getDict, path, type Lang } from '../../i18n';
+import { papers } from '../../data/research';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const c = t.credibility;
+const f = t.pages.about.founder;
+// author list with the founder in bold
+const bold = (s: string) => s.replace(/(Mohammadnia, M\.)/, '<b>$1</b>');
+---
+<section class="band cred" aria-labelledby="cred-title">
+  <div class="wrap">
+    <div class="cred-head">
+      <h2 id="cred-title" class="h2">{c.title}</h2>
+      <p class="lead">{c.lead}</p>
+    </div>
+    <div class="cred-grid">
+      <aside class="cred-f">
+        <img src="/team/founder.webp" alt={f.name} width="720" height="720" loading="lazy" decoding="async" />
+        <div>
+          <p class="cred-role">{c.founderRole}</p>
+          <h3>{f.name}</h3>
+          <p class="cred-ftext">{c.founderText}</p>
+          <dl class="cred-stats">{f.stats.map(([v, l]) => <div><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
+          <p class="cred-links">
+            <a href={path(lang, '/about/')}>{c.about}<Icon name="arrow-right" size={15} /></a>
+            <a href={path(lang, '/research/')}>{c.all}<Icon name="arrow-right" size={15} /></a>
+          </p>
+        </div>
+      </aside>
+      <div>
+        <h3 class="cred-ph">{c.papersTitle}</h3>
+        <ol class="cred-papers">
+          {papers.map((p) => (
+            <li>
+              <p class="cred-meta"><span>{p.year}</span><i>{p.journal}</i></p>
+              <p class="cred-t">{p.title}</p>
+              <p class="cred-a" set:html={bold(p.authors)} />
+              <p class="cred-doi">
+                <a href={`https://doi.org/${p.doi}`} rel="noopener" target="_blank">{t.common.doi} {p.doi}<Icon name="arrow-up-right" size={13} /></a>
+                {p.slug && <a href={path(lang, `/projects/${p.slug}/`)}>{t.pages.research.demo}<Icon name="arrow-right" size={13} /></a>}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <p class="cred-press"><Icon name="file-text" size={16} />{c.press}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cred { --band: clamp(56px, 7vw, 104px); }
+  .cred-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px clamp(32px, 5vw, 80px); align-items: end; margin-bottom: clamp(28px, 4vw, 48px); }
+  .cred .h2 { font-size: clamp(28px, 3vw, 42px); max-width: 14ch; }
+  .cred .lead { font-size: 17px; color: var(--ink-2); }
+  .cred-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+  .cred-f { position: sticky; top: 92px; display: grid; gap: 18px; padding: 20px; border-radius: var(--r-lg); background: var(--night); color: var(--night-ink-2); }
+  .cred-f img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; border-radius: calc(var(--r-lg) - 6px); }
+  .cred-role { font-size: 12.5px; font-weight: 640; letter-spacing: 0.04em; text-transform: uppercase; color: #46d3c9; }
+  .cred-f h3 { color: #fff; font-size: 21px; font-weight: 680; margin-top: 4px; letter-spacing: -0.01em; }
+  .cred-ftext { font-size: 14.5px; line-height: 1.55; margin-top: 8px; }
+  .cred-stats { display: flex; gap: 22px; margin: 16px 0 0; }
+  .cred-stats div { display: flex; flex-direction: column-reverse; }
+  .cred-stats dd { margin: 0; font-size: 26px; font-weight: 700; color: #fff; line-height: 1; }
+  .cred-stats dt { font-size: 12px; margin-top: 4px; max-width: 16ch; line-height: 1.35; }
+  .cred-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; }
+  .cred-links a { display: inline-flex; align-items: center; gap: 5px; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; }
+  .cred-links a:hover { text-decoration: underline; }
+  .cred-ph { font-size: 13px; font-weight: 640; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); font-stretch: 100%; }
+  .cred-papers { list-style: none; margin-top: 8px; }
+  .cred-papers li { display: grid; gap: 5px; padding-block: 18px; border-bottom: 1px solid var(--rule); }
+  .cred-meta { display: flex; gap: 10px; font-size: 13px; color: var(--ink-3); }
+  .cred-meta span { font-family: var(--mono); font-weight: 500; color: var(--lapis); }
+  .cred-t { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--ink); max-width: 70ch; }
+  .cred-a { font-size: 14px; color: var(--ink-3); }
+  .cred-a :global(b) { color: var(--ink-2); font-weight: 640; }
+  .cred-doi { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; }
+  .cred-doi a { display: inline-flex; align-items: center; gap: 4px; color: var(--lapis); font-weight: 560; text-decoration: none; }
+  .cred-doi a:first-child { font-family: var(--mono); font-size: 12.5px; }
+  .cred-doi a:hover { text-decoration: underline; }
+  .cred-press { display: flex; gap: 8px; align-items: start; margin-top: 18px; font-size: 14px; color: var(--ink-3); }
+  .cred-press :global(.ico) { flex: none; margin-top: 2px; }
+  @media (max-width: 900px) { .cred-head, .cred-grid { grid-template-columns: minmax(0, 1fr); } .cred-f { position: static; grid-template-columns: 160px minmax(0, 1fr); } .cred-f img { aspect-ratio: 1; } }
+  @media (max-width: 560px) { .cred-f { grid-template-columns: minmax(0, 1fr); } .cred-f img { aspect-ratio: 4 / 3; } }
+</style>

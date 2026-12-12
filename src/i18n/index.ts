@@ -3,7 +3,18 @@ import fa from './fa';
 
 export type Lang = 'en' | 'fa';
 export type Dict = typeof en;
-export const dicts: Record<Lang, Dict> = { en, fa };
+
+/** Persian falls back to English for any string not yet translated */
+const merge = (base: any, over: any): any => {
+  if (Array.isArray(base)) return Array.isArray(over) && over.length === base.length ? over.map((v, i) => merge(base[i], v)) : base;
+  if (base && typeof base === 'object') {
+    const out: any = {};
+    for (const k of Object.keys(base)) out[k] = over && k in over ? merge(base[k], over[k]) : base[k];
+    return out;
+  }
+  return over ?? base;
+};
+export const dicts: Record<Lang, Dict> = { en, fa: merge(en, fa) };
 export const getDict = (lang: Lang): Dict => dicts[lang];
 
 /** Localised route: path('fa', '/services/') -> '/fa/services/' */

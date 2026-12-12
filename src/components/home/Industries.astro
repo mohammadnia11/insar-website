@@ -1,7 +1,7 @@
 ---
 import Icon from '../ui/Icon.astro';
 import { vcol, rng } from '../../lib/plates';
-import { getDict, digits, type Lang } from '../../i18n';
+import { getDict, digits, path, type Lang } from '../../i18n';
 
 interface Props { lang: Lang; heading?: boolean }
 const { lang, heading = true } = Astro.props;
@@ -321,7 +321,9 @@ const ramp = `linear-gradient(90deg, ${Array.from({ length: 13 }, (_, i) => vcol
 const ticks: [string, number][] = [['−40', 0], ['−20', 33.33], ['0', 66.67], ['+20', 100]];
 
 const icons = { transport: 'train', water: 'droplets', cities: 'building', dams: 'waves', mining: 'pickaxe', energy: 'fuel', finance: 'landmark', government: 'satellite' } as const;
-const first = ind.items[0].id;
+// the drawing covers these eight sectors; the Industries page lists all of them
+const items = ind.items.filter((it) => it.id in icons);
+const first = items[0].id;
 const ids = [...order, 'government'];
 ---
 <section class="band ind" id="industries" aria-labelledby={heading ? 'ind-title' : undefined} data-ind>
@@ -334,8 +336,8 @@ const ids = [...order, 'government'];
     )}
 
     <div class="ind-tabs" role="tablist" aria-label={ind.title}>
-      {ind.items.map((it) => (
-        <button type="button" role="tab" id={`tab-${it.id}`} aria-controls={`panel-${it.id}`} aria-selected={String(it.id === first)} tabindex={it.id === first ? 0 : -1} data-tab={it.id} title={it.name} style={vars(it.id)}>
+      {items.map((it) => (
+        <button type="button" role="tab" id={`tab-${it.id}`} aria-controls={`panel-${it.id}`} aria-selected={it.id === first ? "true" : "false"} tabindex={it.id === first ? 0 : -1} data-tab={it.id} title={it.name} style={vars(it.id)}>
           <Icon name={icons[it.id as keyof typeof icons]} size={16} /><span>{it.tab}</span>
         </button>
       ))}
@@ -421,12 +423,12 @@ const ids = [...order, 'government'];
       </div>
     </div>
 
-    {ind.items.map((it) => (
+    {items.map((it) => (
       <div class="ind-panel" role="tabpanel" id={`panel-${it.id}`} aria-labelledby={`tab-${it.id}`} hidden={it.id !== first} data-panel={it.id} style={vars(it.id)}>
         <div class="ind-challenge">
           <h3 class="h3"><span class="ind-ico"><Icon name={icons[it.id as keyof typeof icons]} size={20} /></span>{it.name}</h3>
-          <p class="ind-label">{ind.labels.challenge}</p>
-          <p class="ind-ch">{it.challenge}</p>
+          <p class="ind-label">{ind.labels.problem}</p>
+          <p class="ind-ch">{it.problem}</p>
         </div>
         <div>
           <p class="ind-label">{ind.labels.measure}</p>
@@ -435,10 +437,11 @@ const ids = [...order, 'government'];
         <div>
           <p class="ind-label">{ind.labels.outputs}</p>
           <ul class="ticks">{it.outputs.map((m) => <li>{m}</li>)}</ul>
-          <p class="ind-cad"><Icon name="clock" size={18} /><span>{ind.labels.cadence}: <b>{it.cadence}</b></span></p>
+          <p class="ind-cad"><Icon name="info" size={18} /><span><b>{ind.labels.limits}:</b> {it.limits}</span></p>
         </div>
       </div>
     ))}
+    {heading && <p class="ind-more"><a href={path(lang, '/industries/')}>{ind.all}<Icon name="arrow-right" size={16} /></a></p>}
   </div>
 </section>
 
@@ -603,7 +606,11 @@ const ids = [...order, 'government'];
   .ind-panel .ticks { font-size: 14.5px; color: var(--ink-2); }
   .ind-panel .ticks li::before { background: var(--c); }
   .ind-cad { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule-2); font-size: 14px; color: var(--ink-2); }
+  .ind-cad { align-items: start; font-size: 13.5px; line-height: 1.5; }
   .ind-cad b { color: var(--ink); font-weight: 640; }
+  .ind-more { margin-top: 22px; font-size: 15px; }
+  .ind-more a { display: inline-flex; align-items: center; gap: 6px; color: var(--lapis); font-weight: 600; text-decoration: none; }
+  .ind-more a:hover { text-decoration: underline; }
   .ind-cad :global(.ico) { color: var(--tx); flex: none; }
   @keyframes ind-in { from { opacity: 0; transform: translateY(8px); } }
 

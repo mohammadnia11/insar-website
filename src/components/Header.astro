@@ -11,6 +11,7 @@ const links = [
   ['home', '/'],
   ['services', '/services/'],
   ['industries', '/industries/'],
+  ['explorer', '/explorer/'],
   ['technology', '/technology/'],
   ['projects', '/projects/'],
   ['about', '/about/'],
@@ -69,7 +70,7 @@ const active = current || (here === path(lang, '/') ? 'home' : '');
       };
       btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
-      window.matchMedia('(min-width: 1000px)').addEventListener('change', (e) => { if (e.matches) set(false); });
+      window.matchMedia('(min-width: 1180px)').addEventListener('change', (e) => { if (e.matches) set(false); });
     }
   }
 </script>
@@ -80,8 +81,8 @@ const active = current || (here === path(lang, '/') ? 'home' : '');
   .hdr-logo { height: 40px; display: flex; flex: none; color: var(--ink); border-radius: 4px; }
   :global(html[lang='fa']) .hdr-logo { height: 40px; }
   .hdr-nav { margin-inline-start: auto; }
-  .hdr-nav ul { display: flex; gap: clamp(14px, 2vw, 30px); list-style: none; }
-  .hdr-nav a, .hdr-lang { color: var(--ink-2); text-decoration: none; font-size: 15.5px; font-weight: 520; padding-block: 6px; transition: color 0.2s; }
+  .hdr-nav ul { display: flex; gap: clamp(14px, 1.6vw, 26px); list-style: none; }
+  .hdr-nav a, .hdr-lang { color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 520; padding-block: 6px; transition: color 0.2s; }
   .hdr-nav a:hover, .hdr-lang:hover, .hdr-nav a[aria-current='page'] { color: var(--ink); }
   .hdr-nav a[aria-current='page'] { box-shadow: 0 2px 0 var(--turq); font-weight: 600; }
   .hdr-act { display: flex; align-items: center; gap: 18px; }
@@ -99,7 +100,7 @@ const active = current || (here === path(lang, '/') ? 'home' : '');
   .mnav-cta { padding-top: 20px; }
   .mnav-cta .btn { width: 100%; }
 
-  @media (max-width: 999px) {
+  @media (max-width: 1179px) {
     .hdr-nav { display: none; }
     .hdr-act { margin-inline-start: auto; }
     .hdr-menu { display: inline-flex; }

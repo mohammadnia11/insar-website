@@ -4,18 +4,87 @@ import PageHead from '../components/PageHead.astro';
 import HowItWorks from '../components/home/HowItWorks.astro';
 import Faq from '../components/home/Faq.astro';
 import FinalCta from '../components/home/FinalCta.astro';
-import R from '../components/ui/R.astro';
+import Icon from '../components/ui/Icon.astro';
 import { fringes } from '../lib/plates';
-import { getDict, type Lang } from '../i18n';
+import { getDict, path, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const pg = t.pages.technology;
+const F = pg.losFig;
+const faq = { '@type': 'FAQPage', mainEntity: t.faq.items.map((it) => ({ '@type': 'Question', name: it.q, acceptedAnswer: { '@type': 'Answer', text: it.a } })) };
 ---
-<Base lang={lang} title={pg.title} description={pg.lead} current="technology">
+<Base lang={lang} title={pg.title} description={pg.desc} current="technology" ld={[faq]}>
   <PageHead title={pg.h1} lead={pg.lead} visual={fringes(400, 250, 14, 0.5, 0.5, 14)} caption={t.common.synthetic} />
   <HowItWorks lang={lang} />
+
+  <section class="band band--wash" aria-labelledby="los-title">
+    <div class="wrap los">
+      <div>
+        <h2 id="los-title" class="h2">{pg.losTitle}</h2>
+        {pg.losText.map((p) => <p class="los-p">{p}</p>)}
+      </div>
+      <figure class="los-fig">
+        <svg viewBox="0 0 520 330" role="img" aria-label={`${F.asc}. ${F.desc}. ${F.up}. ${F.east}. ${F.ns}.`}>
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker>
+          </defs>
+          <path d="M20 250H500" stroke="#8590a4" stroke-width="1.5" />
+          <path d="M20 250H500V310H20Z" fill="#e9edf2" />
+          <g class="los-sat" transform="translate(70 50)"><rect x="-22" y="-6" width="16" height="12" rx="1.5" /><rect x="6" y="-6" width="16" height="12" rx="1.5" /><rect x="-7" y="-8" width="14" height="16" rx="2" fill="#fff" stroke="#0c1424" /></g>
+          <g class="los-sat" transform="translate(450 50)"><rect x="-22" y="-6" width="16" height="12" rx="1.5" /><rect x="6" y="-6" width="16" height="12" rx="1.5" /><rect x="-7" y="-8" width="14" height="16" rx="2" fill="#fff" stroke="#0c1424" /></g>
+          <path d="M78 62L254 246" class="los-beam" />
+          <path d="M442 62L266 246" class="los-beam los-beam--d" />
+          <text x="40" y="26" class="los-t">{F.asc}</text>
+          <text x="480" y="26" class="los-t" text-anchor="end">{F.desc}</text>
+          <circle cx="260" cy="250" r="6" fill="#d3263a" />
+          <path d="M260 258V296" stroke="#0c1424" stroke-width="2.2" marker-end="url(#ar)" style="color:#0c1424" />
+          <path d="M268 272H320" stroke="#0a7a78" stroke-width="2.2" marker-end="url(#ar)" style="color:#0a7a78" />
+          <text x="248" y="300" class="los-s" text-anchor="end">{F.up}</text>
+          <text x="326" y="276" class="los-s los-s--e">{F.east}</text>
+        </svg>
+        <figcaption><Icon name="info" size={14} />{F.ns}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="prec-title">
+    <div class="wrap">
+      <div class="sec2">
+        <h2 id="prec-title" class="h2">{pg.precisionTitle}</h2>
+        <p class="lead">{pg.precisionLead}</p>
+      </div>
+      <ul class="facts">
+        {pg.precisionFactors.map(([a, b]) => <li><h3>{a}</h3><p>{b}</p></li>)}
+      </ul>
+      <p class="typical"><Icon name="sigma" size={18} />{pg.precisionTypical}</p>
+    </div>
+  </section>
+
+  <section class="band band--night" aria-label={`${pg.resTitle}. ${pg.revisitTitle}`}>
+    <div class="wrap duo">
+      <div><h2 class="h3">{pg.resTitle}</h2><p>{pg.resText}</p></div>
+      <div><h2 class="h3">{pg.revisitTitle}</h2><p>{pg.revisitText}</p></div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="qc-title">
+    <div class="wrap">
+      <h2 id="qc-title" class="h2 tb-title">{pg.qcTitle}</h2>
+      <ol class="chain">
+        {pg.qc.map(([a, b]) => <li><h3 class="h3">{a}</h3><p>{b}</p></li>)}
+      </ol>
+      <p class="stack">{pg.stack} <a href={path(lang, '/research/')}>{t.nav.research}</a></p>
+    </div>
+  </section>
+
+  <section class="band band--wash" aria-label={`${pg.uncTitle}. ${pg.valTitle}`}>
+    <div class="wrap duo duo--light">
+      <div><h2 class="h3">{pg.uncTitle}</h2><p>{pg.uncText}</p></div>
+      <div><h2 class="h3">{pg.valTitle}</h2><p>{pg.valText}</p></div>
+    </div>
+  </section>
 
   <section class="band" aria-labelledby="meth-title">
     <div class="wrap">
@@ -24,9 +93,7 @@ const pg = t.pages.technology;
         <table class="tb">
           <thead><tr>{pg.methodCols.map((c) => <th scope="col">{c}</th>)}</tr></thead>
           <tbody>
-            {pg.methods.map(([a, b, c]) => (
-              <tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>
-            ))}
+            {pg.methods.map(([a, b, c]) => <tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>)}
           </tbody>
         </table>
       </div>
@@ -40,39 +107,11 @@ const pg = t.pages.technology;
         <table class="tb tb--sat">
           <thead><tr>{pg.satCols.map((c) => <th scope="col">{c}</th>)}</tr></thead>
           <tbody>
-            {pg.sats.map((row) => (
-              <tr>{row.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>
-            ))}
+            {pg.sats.map((row) => <tr>{row.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>)}
           </tbody>
         </table>
       </div>
       <p class="note tb-note">{pg.satNote}</p>
-    </div>
-  </section>
-
-  <section class="band" aria-labelledby="chain-title">
-    <div class="wrap">
-      <h2 id="chain-title" class="h2 tb-title">{pg.chainTitle}</h2>
-      <ol class="chain">
-        {pg.chain.map(([a, b]) => (
-          <li>
-            <h3 class="h3">{a}</h3>
-            <p>{b}</p>
-          </li>
-        ))}
-      </ol>
-      <p class="stack"><R t={pg.stack} /></p>
-    </div>
-  </section>
-
-  <section class="band band--night" aria-labelledby="acc-title">
-    <div class="wrap">
-      <h2 id="acc-title" class="h2 tb-title">{pg.accuracyTitle}</h2>
-      <dl class="acc">
-        {pg.accuracy.map(([v, l]) => (
-          <div><dt>{l}</dt><dd>{v}</dd></div>
-        ))}
-      </dl>
     </div>
   </section>
 
@@ -99,11 +138,38 @@ const pg = t.pages.technology;
   :global([dir='rtl']) .chain li::after { transform: rotate(-45deg); }
   .chain li:nth-child(3n)::after, .chain li:last-child::after { display: none; }
   .chain p { color: var(--ink-2); font-size: 16px; max-width: 40ch; }
-  .stack { margin-top: 28px; color: var(--ink-2); }
+  .stack { margin-top: 28px; color: var(--ink-2); max-width: 80ch; }
+  .stack a { color: var(--lapis); font-weight: 600; }
+  .los { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 32px clamp(32px, 5vw, 72px); align-items: center; }
+  .los .h2 { font-size: clamp(26px, 2.6vw, 36px); margin-bottom: 18px; }
+  .los-p { color: var(--ink-2); font-size: 16.5px; margin-top: 12px; max-width: 60ch; }
+  .los-fig { margin: 0; padding: 18px; border-radius: var(--r-lg); background: #fff; border: 1px solid var(--rule); }
+  .los-fig svg { display: block; width: 100%; height: auto; }
+  .los-fig figcaption { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 13.5px; color: var(--ink-3); }
+  .los-sat rect:not([fill]) { fill: #1f3c98; }
+  .los-beam { stroke: #0fa3a0; stroke-width: 2; stroke-dasharray: 5 5; fill: none; }
+  .los-beam--d { stroke: #c4501b; }
+  .los-t { font: 600 13px var(--font); fill: var(--ink); }
+  .los-s { font: 500 12px var(--font); fill: var(--ink-2); }
+  .los-s--e { fill: #0a7a78; }
+  .sec2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px clamp(32px, 5vw, 80px); align-items: end; margin-bottom: clamp(24px, 3vw, 36px); }
+  .sec2 .h2 { font-size: clamp(26px, 2.6vw, 36px); }
+  .facts { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+  .facts li { display: grid; gap: 8px; align-content: start; padding-top: 14px; border-top: 2px solid var(--ink); }
+  .facts h3 { font-size: 16px; font-weight: 650; font-stretch: 100%; letter-spacing: -0.01em; }
+  .facts p { font-size: 14.5px; color: var(--ink-2); }
+  .typical { display: flex; gap: 10px; align-items: start; margin-top: 28px; padding: 16px 20px; border-radius: var(--r); background: var(--lapis-tint); border: 1px solid #c9d4f3; max-width: 92ch; }
+  .typical :global(.ico) { flex: none; color: var(--lapis); margin-top: 2px; }
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 5vw, 80px); }
+  .duo .h3 { color: #fff; font-size: clamp(22px, 2.2vw, 28px); margin-bottom: 12px; }
+  .duo p { color: var(--night-ink-2); font-size: 16.5px; max-width: 60ch; }
+  .duo--light .h3 { color: var(--ink); }
+  .duo--light p { color: var(--ink-2); }
   .acc { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
   .acc div { display: flex; flex-direction: column-reverse; gap: 12px; padding-top: 20px; border-top: 1px solid var(--night-rule); }
   .acc dd { margin: 0; font-size: clamp(36px, 4vw, 56px); font-weight: 680; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1; color: #fff; }
   :global(html[lang='fa']) .acc dd { font-stretch: 100%; letter-spacing: 0; }
   .acc dt { color: var(--night-ink-2); max-width: 32ch; }
-  @media (max-width: 900px) { .chain { grid-template-columns: minmax(0, 1fr); } .chain li::after { display: none; } .acc { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1000px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .los, .sec2, .duo { grid-template-columns: minmax(0, 1fr); } .chain { grid-template-columns: minmax(0, 1fr); } .chain li::after { display: none; } .acc { grid-template-columns: minmax(0, 1fr); } }
 </style>

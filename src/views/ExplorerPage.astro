@@ -1,0 +1,337 @@
+---
+import Base from '../layouts/Base.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import Icon from '../components/ui/Icon.astro';
+import { getDict, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.explorer;
+const layers = Object.entries(pg.layer) as [string, string][];
+const i18n = { help: pg.layerHelp, legend: pg.legend, fields: pg.fields, samples: pg.sampleNames, asc: pg.asc, desc: pg.desc2, s1: pg.s1, nisar: pg.nisar, nisarStart: pg.nisarStart, shown: pg.shown, removed: pg.removed, years: pg.years, up: pg.up, east: pg.east, mm: pg.unitMm, mmyr: pg.unitMmyr, masks: pg.masks };
+const ld = [{
+  '@type': 'Dataset',
+  name: 'SARV Data Explorer synthetic demonstration',
+  description: pg.desc,
+  isAccessibleForFree: true,
+  creator: { '@type': 'Organization', name: 'SARV' },
+  keywords: ['InSAR', 'synthetic data', 'demonstration'],
+}];
+---
+<Base lang={lang} title={pg.title} description={pg.desc} current="explorer" ld={ld}>
+  <section class="dx-head">
+    <div class="wrap">
+      <h1 class="h1">{pg.h1}</h1>
+      <p class="lead">{pg.lead}</p>
+      <p class="dx-banner" role="note"><Icon name="info" size={18} />{pg.banner}</p>
+    </div>
+  </section>
+
+  <section class="dx" aria-label={pg.h1} data-dx data-i18n={JSON.stringify(i18n)}>
+    <div class="wrap dx-app">
+      <form class="dx-ctl" data-dx-ctl onsubmit="return false">
+        <fieldset>
+          <legend>{pg.layers}</legend>
+          <div class="dx-radios">
+            {layers.map(([k, v], i) => <label><input type="radio" name="layer" value={k} checked={i === 0} /><span>{v}</span></label>)}
+          </div>
+          <p class="dx-help" data-dx-help>{pg.layerHelp.vel}</p>
+        </fieldset>
+        <fieldset>
+          <legend>{pg.geometry}</legend>
+          <div class="dx-seg">
+            <label><input type="radio" name="geom" value="asc" checked /><span>{pg.asc}</span></label>
+            <label><input type="radio" name="geom" value="desc" /><span>{pg.desc2}</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{pg.sensor}</legend>
+          <div class="dx-seg">
+            <label><input type="radio" name="sensor" value="s1" checked /><span>{pg.s1}</span></label>
+            <label><input type="radio" name="sensor" value="nisar" /><span>{pg.nisar}</span></label>
+          </div>
+        </fieldset>
+        <div class="dx-date">
+          <label for="dx-date">{pg.date}</label>
+          <output data-dx-date-out for="dx-date">2026.9</output>
+          <input id="dx-date" type="range" min="2016" max="2026.92" step="0.01" value="2026.92" data-dx-date />
+        </div>
+        <label class="check dx-cmp"><input type="checkbox" name="compare" checked /><span>{pg.compare}</span></label>
+      </form>
+
+      <div class="dx-map">
+        <div class="dx-stage">
+          <canvas data-dx-base aria-hidden="true"></canvas>
+          <canvas data-dx-points role="img" aria-label={pg.banner}></canvas>
+          <span class="dx-tag">{t.common.syntheticShort}</span>
+          <noscript><p class="dx-nojs">{pg.noscript}</p></noscript>
+        </div>
+        <div class="dx-legend">
+          <p data-dx-legend-t>{pg.legend.vel}</p>
+          <div class="dx-scale"><div class="dx-bar" data-dx-bar></div><div class="dx-ticks" data-dx-ticks></div></div>
+          <p class="dx-masks" data-dx-masks></p>
+          <p class="dx-count" data-dx-count></p>
+        </div>
+        <div class="dx-samples">
+          <span>{pg.samples}</span>
+          {Object.entries(pg.sampleNames).map(([k, v]) => <button type="button" data-dx-sample={k}>{v}</button>)}
+        </div>
+      </div>
+
+      <aside class="dx-insp" aria-live="polite">
+        <h2 class="dx-it">{pg.pointTitle}</h2>
+        <p class="dx-hint" data-dx-hint>{pg.pickHint}</p>
+        <div data-dx-body hidden>
+          <p class="dx-pid" data-dx-pid></p>
+          <p class="dx-none" data-dx-none hidden>{pg.fields.none}</p>
+          <dl class="dx-fields" data-dx-fields></dl>
+          <h3 class="dx-ct">{pg.chartTitle}</h3>
+          <svg class="dx-chart" data-dx-chart role="img" aria-label={pg.chartTitle}></svg>
+          <p class="dx-key" data-dx-key></p>
+          <div class="dx-dec" data-dx-dec hidden>
+            <h3 class="dx-ct">{pg.decompTitle}</h3>
+            <dl class="dx-fields" data-dx-dec-f></dl>
+            <p class="dx-small">{pg.decompNote}</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band band--wash" aria-labelledby="dx-notes">
+    <div class="wrap">
+      <h2 id="dx-notes" class="h2 dx-nh">{pg.notesTitle}</h2>
+      <ul class="dx-notes">
+        {pg.notes.map(([a, b]) => <li><h3>{a}</h3><p>{b}</p></li>)}
+      </ul>
+    </div>
+  </section>
+  <FinalCta lang={lang} />
+</Base>
+
+<script>
+  import { DataExplorer, seqCss, type Layer, type Sensor, type Geom } from '../scripts/dataexplorer';
+  import { rampCss } from '../scripts/explorer';
+  {
+    const root = document.querySelector<HTMLElement>('[data-dx]');
+    const ctl = root?.querySelector<HTMLFormElement>('[data-dx-ctl]');
+    if (root && ctl && root.querySelector('canvas')?.getContext) {
+      const L = JSON.parse(root.dataset.i18n || '{}');
+      const q = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+      const loc = document.documentElement.lang === 'fa' ? 'fa-IR' : 'en-GB';
+      const f1 = new Intl.NumberFormat(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1, signDisplay: 'exceptZero' });
+      const u1 = new Intl.NumberFormat(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+      const f2 = new Intl.NumberFormat(loc, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+      const f3 = new Intl.NumberFormat(loc, { maximumFractionDigits: 3, minimumFractionDigits: 3, signDisplay: 'exceptZero' });
+      const f0 = new Intl.NumberFormat(loc, { maximumFractionDigits: 0, signDisplay: 'exceptZero' });
+      const fy = new Intl.NumberFormat(loc, { maximumFractionDigits: 0, useGrouping: false });
+      const fyd = new Intl.NumberFormat(loc, { maximumFractionDigits: 2, minimumFractionDigits: 1, useGrouping: false });
+      const m = (s: string) => s.replace(/-/g, '−');
+      const dx = new DataExplorer(root);
+      const ramps: Record<Layer, { css: () => string; ticks: [string, number][] }> = {
+        vel: { css: rampCss, ticks: [['−40', 0], ['−20', 33.3], ['0', 66.7], ['+20', 100]] },
+        cum: { css: rampCss, ticks: [['−200', 0], ['−100', 40], ['0', 80], ['+50', 100]] },
+        coh: { css: seqCss, ticks: [['0.5', 0], ['0.75', 50], ['1.0', 100]] },
+        unc: { css: () => seqCss().replace('90deg', '270deg'), ticks: [['0.3', 0], ['2', 45], ['20', 100]] },
+        geo: { css: seqCss, ticks: [['0°', 0], ['35°', 50], ['70°', 100]] },
+      };
+      const legend = () => {
+        const r = ramps[dx.layer];
+        q('[data-dx-legend-t]').textContent = L.legend[dx.layer];
+        q('[data-dx-bar]').style.background = r.css();
+        q('[data-dx-ticks]').innerHTML = r.ticks.map(([v, at]) => `<span style="left:${at}%">${v}</span>`).join('');
+        q('[data-dx-masks]').innerHTML = dx.layer === 'geo' ? `<span><i style="background:#d64660"></i>${L.masks.layover}</span><span><i style="background:#06080e;border:1px solid #556"></i>${L.masks.shadow}</span>` : '';
+        const ps = dx.ps;
+        let ok = 0; for (let i = 0; i < dx.n; i++) ok += ps.valid[i];
+        let txt = `${ok.toLocaleString(loc)} ${L.shown} · ${(dx.n - ok).toLocaleString(loc)} ${L.removed}`;
+        if (dx.layer === 'cum' && dx.setup.sensor === 'nisar' && dx.date < DataExplorer.sensors.nisar.start) txt = L.nisarStart;
+        q('[data-dx-count]').textContent = txt;
+        q('[data-dx-help]').textContent = L.help[dx.layer];
+      };
+
+      const chart = (i: number) => {
+        const svg = q<SVGSVGElement>('[data-dx-chart]');
+        const a = dx.series(i, dx.setup), b = dx.compare ? dx.series(i, dx.other()) : [];
+        const W = svg.clientWidth || 320, H = svg.clientHeight || 170;
+        const all = [...a, ...b];
+        if (!all.length) { svg.innerHTML = ''; return; }
+        const t0 = Math.min(...all.map((p) => p.t)), t1 = 2026.92;
+        let lo = Math.min(0, ...all.map((p) => p.v)), hi = Math.max(0, ...all.map((p) => p.v));
+        const step = [2, 5, 10, 20, 25, 50, 100].find((s) => Math.max(8, hi - lo) / s <= 4) || 100;
+        lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+        const ml = 36, mr = 8, mt = 8, mb = 20;
+        const X = (t: number) => ml + ((t - t0) / (t1 - t0 || 1)) * (W - ml - mr);
+        const Y = (v: number) => mt + ((hi - v) / (hi - lo)) * (H - mt - mb);
+        let g = '';
+        for (let v = lo; v <= hi + 1e-6; v += step) g += `<line class="gl${v === 0 ? ' z' : ''}" x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${ml - 5}" y="${Y(v) + 3.5}" text-anchor="end">${m(f0.format(v))}</text>`;
+        const span = t1 - t0, yStep = span > 6 ? 2 : span > 2 ? 1 : 0.25;
+        for (let y = Math.ceil(t0 / yStep) * yStep; y <= t1; y += yStep) g += `<text x="${X(y)}" y="${H - 4}" text-anchor="middle">${yStep < 1 ? fyd.format(y) : fy.format(y)}</text>`;
+        const dots = (s: { t: number; v: number }[], cls: string) => `<path class="${cls}" d="${s.map((p) => `M${X(p.t).toFixed(1)} ${Y(p.v).toFixed(1)}h0`).join('')}"/>`;
+        const cur = dx.date >= t0 ? `<line class="cur" x1="${X(dx.date)}" x2="${X(dx.date)}" y1="${mt}" y2="${H - mb}"/>` : '';
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.innerHTML = g + dots(b, 'sb') + dots(a, 'sa') + cur;
+        const name = (gm: Geom) => (gm === 'asc' ? L.asc : L.desc);
+        q('[data-dx-key]').innerHTML = `<span class="ka"></span>${name(dx.setup.geom)}` + (b.length ? ` <span class="kb"></span>${name(dx.other().geom)}` : '');
+      };
+
+      const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+      const inspect = () => {
+        const i = dx.sel;
+        if (i < 0) return;
+        q('[data-dx-hint]').hidden = true;
+        q('[data-dx-body]').hidden = false;
+        const ps = dx.ps, F = L.fields;
+        q('[data-dx-pid]').textContent = `PT-${String(20000 + i).padStart(6, '0')} · ${dx.setup.sensor === 's1' ? L.s1 : L.nisar} · ${dx.setup.geom === 'asc' ? L.asc : L.desc}`;
+        const valid = !!ps.valid[i];
+        q('[data-dx-none]').hidden = valid;
+        const ds = DataExplorer.dates(dx.setup);
+        const e = ps.e[i];
+        const cum = dx.cum(i, ps);
+        q('[data-dx-fields]').innerHTML = (valid ? [
+          row(F.vel, `${m(f1.format(ps.vel[i]))} ± ${u1.format(ps.sig[i])} ${L.mmyr}`),
+          row(F.cum, isNaN(cum) ? '—' : `${m(f1.format(cum))} ${L.mm}`),
+          row(F.unc, `${u1.format(ps.sig[i])} ${L.mmyr}`),
+        ] : []).concat([
+          row(F.coh, f2.format(ps.coh[i])),
+          row(F.inc, `${u1.format(ps.inc[i])}° (local ${u1.format(ps.linc[i])}°)`),
+          row(F.head, `${DataExplorer.heading[dx.setup.geom]}°`),
+          row(F.los, m(`${f3.format(e[0])}, ${f3.format(e[1])}, ${f3.format(e[2])}`)),
+          row(F.n, ds.length.toLocaleString(loc)),
+          row(F.span, `${u1.format(ds[ds.length - 1] - ds[0])} ${L.years}`),
+        ]).join('');
+        chart(i);
+        // 2D decomposition when both geometries measure the point (north–south motion assumed zero)
+        const A = dx.psOf({ sensor: dx.setup.sensor, geom: 'asc' }), D = dx.psOf({ sensor: dx.setup.sensor, geom: 'desc' });
+        const dec = q('[data-dx-dec]');
+        if (A.valid[i] && D.valid[i]) {
+          const [aE, , aU] = A.e[i], [dE, , dU] = D.e[i];
+          const det = aE * dU - dE * aU;
+          const vE = (A.vel[i] * dU - D.vel[i] * aU) / det, vU = (aE * D.vel[i] - dE * A.vel[i]) / det;
+          const sE = Math.hypot(dU * A.sig[i], aU * D.sig[i]) / Math.abs(det), sU = Math.hypot(dE * A.sig[i], aE * D.sig[i]) / Math.abs(det);
+          q('[data-dx-dec-f]').innerHTML = row(L.up, `${m(f1.format(vU))} ± ${u1.format(sU)} ${L.mmyr}`) + row(L.east, `${m(f1.format(vE))} ± ${u1.format(sE)} ${L.mmyr}`);
+          dec.hidden = false;
+        } else dec.hidden = true;
+        root.querySelectorAll<HTMLButtonElement>('[data-dx-sample]').forEach((b) => b.setAttribute('aria-pressed', String(dx.samples[b.dataset.dxSample!] === i)));
+      };
+
+      dx.onSelect = inspect;
+      dx.onChange = () => { legend(); inspect(); };
+      dx.start();
+      legend();
+      dx.select(dx.samples.bowl);
+
+      const out = q<HTMLOutputElement>('[data-dx-date-out]');
+      const date = q<HTMLInputElement>('[data-dx-date]');
+      const showDate = () => { const v = Number(date.value); out.textContent = fyd.format(v); date.setAttribute('aria-valuetext', fyd.format(v)); };
+      showDate();
+      ctl.addEventListener('change', (e) => {
+        const el = e.target as HTMLInputElement;
+        if (el.name === 'layer') dx.set({ layer: el.value as Layer });
+        if (el.name === 'geom') dx.set({ geom: el.value as Geom });
+        if (el.name === 'sensor') dx.set({ sensor: el.value as Sensor });
+        if (el.name === 'compare') dx.set({ compare: el.checked });
+      });
+      date.addEventListener('input', () => {
+        showDate();
+        dx.set({ date: Number(date.value) });
+      });
+      root.querySelectorAll<HTMLButtonElement>('[data-dx-sample]').forEach((b) => b.addEventListener('click', () => dx.select(dx.samples[b.dataset.dxSample!])));
+    }
+  }
+</script>
+
+<style>
+  .dx-head { background: var(--night); color: var(--night-ink); padding-block: clamp(44px, 5vw, 72px) clamp(24px, 3vw, 36px); }
+  .dx-head .h1 { color: #fff; font-size: clamp(34px, 4vw, 54px); }
+  .dx-head .lead { margin-top: 16px; color: #c3cbdb; max-width: 66ch; }
+  .dx-banner { display: inline-flex; gap: 10px; align-items: start; margin-top: 22px; padding: 10px 14px; border-radius: var(--r); border: 1px solid rgb(242 185 80 / 0.55); background: rgb(242 185 80 / 0.1); color: #f6cf86; font-size: 14.5px; font-weight: 520; }
+  .dx-banner :global(.ico) { flex: none; margin-top: 2px; }
+
+  .dx { background: var(--night); color: var(--night-ink); padding-bottom: clamp(40px, 5vw, 72px); }
+  .dx-app { display: grid; grid-template-columns: 250px minmax(0, 1fr) 330px; gap: 20px; align-items: start; }
+  .dx-ctl { display: grid; gap: 20px; padding: 18px; border-radius: var(--r-lg); border: 1px solid var(--night-rule); background: rgb(255 255 255 / 0.03); }
+  .dx-ctl fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .dx-ctl legend, .dx-date label { font-size: 12px; font-weight: 640; letter-spacing: 0.05em; text-transform: uppercase; color: var(--night-ink-2); margin-bottom: 8px; padding: 0; }
+  .dx-radios { display: grid; gap: 2px; }
+  .dx-radios label { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; cursor: pointer; font-size: 14.5px; color: var(--night-ink); }
+  .dx-radios label:hover { background: rgb(255 255 255 / 0.05); }
+  .dx-radios input { accent-color: #46d3c9; }
+  .dx-radios label:has(input:checked) { background: rgb(70 211 201 / 0.12); color: #fff; font-weight: 600; }
+  .dx-help { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--night-ink-2); }
+  .dx-seg { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .dx-seg label { position: relative; display: flex; }
+  .dx-seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .dx-seg span { flex: 1; display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--night-rule); font-size: 14px; color: var(--night-ink); cursor: pointer; }
+  .dx-seg input:checked + span { background: #fff; color: var(--ink); border-color: #fff; font-weight: 600; }
+  .dx-seg input:focus-visible + span { outline: 2px solid #46d3c9; outline-offset: 2px; }
+  .dx-date { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 8px; }
+  .dx-date output { font: 600 14px var(--mono); color: #fff; }
+  .dx-date input { grid-column: 1 / -1; accent-color: #46d3c9; width: 100%; }
+  .dx-cmp { font-size: 13.5px; color: var(--night-ink); }
+  .dx-cmp input { accent-color: #46d3c9; }
+
+  .dx-map { display: grid; gap: 12px; min-width: 0; }
+  .dx-stage { position: relative; aspect-ratio: 92 / 60; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--night-rule); background: #0a101c; }
+  .dx-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dx-stage canvas[data-dx-points] { cursor: crosshair; }
+  .dx-tag { position: absolute; top: 12px; inset-inline-start: 12px; padding: 4px 10px; border-radius: 999px; background: rgb(10 16 28 / 0.75); border: 1px solid rgb(242 185 80 / 0.55); color: #f6cf86; font-size: 12px; font-weight: 600; pointer-events: none; }
+  .dx-nojs { position: absolute; inset: auto 16px 16px; color: var(--night-ink-2); font-size: 14px; }
+  .dx-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; color: var(--night-ink-2); }
+  .dx-legend > p:first-child { color: var(--night-ink); font-weight: 560; }
+  .dx-scale { width: 200px; padding-bottom: 16px; position: relative; direction: ltr; }
+  .dx-bar { height: 8px; border-radius: 4px; }
+  .dx-ticks { position: absolute; inset: 12px 0 0; font: 500 10.5px/1 var(--mono); }
+  .dx-ticks :global(span) { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .dx-ticks :global(span:first-child) { transform: none; }
+  .dx-ticks :global(span:last-child) { transform: translateX(-100%); }
+  .dx-masks { display: flex; gap: 14px; }
+  .dx-masks:empty { display: none; }
+  .dx-masks :global(span) { display: inline-flex; gap: 6px; align-items: center; }
+  .dx-masks :global(i) { width: 10px; height: 10px; border-radius: 2px; }
+  .dx-count { margin-inline-start: auto; }
+  .dx-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--night-ink-2); margin-top: 6px; }
+  .dx-samples > span { margin-inline-end: 6px; }
+  .dx-samples button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--night-rule); background: transparent; color: var(--night-ink); font-size: 13px; cursor: pointer; }
+  .dx-samples button:hover { border-color: rgb(255 255 255 / 0.4); }
+  .dx-samples button[aria-pressed='true'] { background: #fff; color: var(--ink); border-color: #fff; font-weight: 600; }
+
+  .dx-insp { padding: 18px; border-radius: var(--r-lg); border: 1px solid var(--night-rule); background: rgb(255 255 255 / 0.03); min-width: 0; }
+  .dx-it { font-size: 12px; font-weight: 640; letter-spacing: 0.05em; text-transform: uppercase; color: var(--night-ink-2); font-stretch: 100%; }
+  .dx-hint { margin-top: 10px; font-size: 14px; color: var(--night-ink-2); }
+  .dx-pid { margin-top: 8px; font: 500 12px/1.4 var(--mono); color: #fff; }
+  .dx-none { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgb(211 38 58 / 0.14); border: 1px solid rgb(211 38 58 / 0.4); font-size: 13.5px; color: #f3c3ca; }
+  .dx-fields { margin: 12px 0 0; display: grid; gap: 0; }
+  .dx-fields :global(div) { display: flex; justify-content: space-between; gap: 12px; padding-block: 6px; border-bottom: 1px solid var(--night-rule); font-size: 13px; }
+  .dx-fields :global(dt) { color: var(--night-ink-2); }
+  .dx-fields :global(dd) { margin: 0; font-family: var(--mono); font-size: 12px; color: #fff; text-align: end; }
+  .dx-ct { margin-top: 18px; font-size: 13px; font-weight: 640; color: #fff; font-stretch: 100%; letter-spacing: 0; }
+  .dx-chart { display: block; width: 100%; height: 170px; margin-top: 6px; }
+  .dx-chart :global(text) { font: 500 9.5px var(--mono); fill: #8f9ab0; }
+  .dx-chart :global(.gl) { stroke: rgb(255 255 255 / 0.08); }
+  .dx-chart :global(.gl.z) { stroke: rgb(255 255 255 / 0.3); }
+  .dx-chart :global(.sa) { fill: none; stroke: #46d3c9; stroke-width: 3; stroke-linecap: round; }
+  .dx-chart :global(.sb) { fill: none; stroke: #f2b950; stroke-width: 3; stroke-linecap: round; opacity: 0.8; }
+  .dx-chart :global(.cur) { stroke: #fff; stroke-dasharray: 2 3; }
+  .dx-key { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--night-ink-2); }
+  .dx-key :global(span) { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dx-key :global(.ka) { background: #46d3c9; }
+  .dx-key :global(.kb) { background: #f2b950; margin-inline-start: 10px; }
+  .dx-small { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--night-ink-2); }
+
+  .dx-nh { margin-bottom: 24px; }
+  .dx-notes { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 64px); }
+  .dx-notes li { display: grid; gap: 8px; padding-block: 22px; border-top: 1px solid var(--rule); }
+  .dx-notes h3 { font-size: 18px; font-weight: 650; font-stretch: 100%; letter-spacing: -0.01em; }
+  .dx-notes p { color: var(--ink-2); font-size: 15.5px; }
+
+  @media (max-width: 1180px) { .dx-app { grid-template-columns: 240px minmax(0, 1fr); } .dx-insp { grid-column: 1 / -1; } }
+  @media (max-width: 760px) {
+    .dx-app { grid-template-columns: minmax(0, 1fr); }
+    .dx-ctl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .dx-ctl fieldset:first-child { grid-column: 1 / -1; }
+    .dx-date, .dx-cmp { grid-column: 1 / -1; }
+    .dx-notes { grid-template-columns: minmax(0, 1fr); }
+    .dx-count { margin-inline-start: 0; width: 100%; }
+  }
+</style>

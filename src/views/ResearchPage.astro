@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import Icon from '../components/ui/Icon.astro';
+import { getDict, path, type Lang } from '../i18n';
+import { papers, software, talks } from '../data/research';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages.research;
+const bold = (s: string) => s.replace(/(Mohammadnia, M\.)/, '<b>$1</b>');
+const ld = papers.map((p) => ({ '@type': 'ScholarlyArticle', headline: p.title, datePublished: String(p.year), isPartOf: { '@type': 'Periodical', name: p.journal }, sameAs: `https://doi.org/${p.doi}` }));
+---
+<Base lang={lang} title={pg.title} description={pg.desc} current="projects" ld={ld}>
+  <PageHead title={pg.h1} lead={pg.lead} />
+  <section class="band">
+    <div class="wrap rs">
+      <h2 class="h3">{pg.papers} <span>({papers.length})</span></h2>
+      <ol class="rs-list">
+        {papers.map((p) => (
+          <li>
+            <p class="rs-year">{p.year}</p>
+            <div>
+              <h3>{p.title}</h3>
+              <p class="rs-a" set:html={`${bold(p.authors)} <i>${p.journal}</i>, ${p.issue}.`} />
+              <p class="rs-sum">{p.summary}</p>
+              <p class="rs-links">
+                <a class="mono" href={`https://doi.org/${p.doi}`} target="_blank" rel="noopener">{t.common.doi} {p.doi}<Icon name="arrow-up-right" size={13} /></a>
+                {p.code && <a href={p.code} target="_blank" rel="noopener">{t.common.code}<Icon name="arrow-up-right" size={13} /></a>}
+                {p.slug && <a href={path(lang, `/projects/${p.slug}/`)}>{pg.demo}<Icon name="arrow-right" size={13} /></a>}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <h2 class="h3">{pg.software} <span>({software.length})</span></h2>
+      <ol class="rs-list">
+        {software.map((p) => (
+          <li>
+            <p class="rs-year">{p.year}</p>
+            <div>
+              <h3>{p.title}</h3>
+              <p class="rs-a" set:html={`${bold(p.authors)} ${p.note}`} />
+              <p class="rs-sum">{p.summary}</p>
+              <p class="rs-links">
+                <a class="mono" href={`https://doi.org/${p.doi}`} target="_blank" rel="noopener">{t.common.doi} {p.doi}<Icon name="arrow-up-right" size={13} /></a>
+                {p.code && <a href={p.code} target="_blank" rel="noopener">{t.common.code}<Icon name="arrow-up-right" size={13} /></a>}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <h2 class="h3">{pg.talks} <span>({talks.length})</span></h2>
+      <ol class="rs-list rs-list--talks">
+        {talks.map(([a, title, where]) => (
+          <li><div><h3>{title}</h3><p class="rs-a" set:html={`${bold(a)} ${where}.`} /></div></li>
+        ))}
+      </ol>
+
+      <div class="rs-press">
+        <h2 class="h3">{pg.press}</h2>
+        <p>{pg.pressText}</p>
+      </div>
+    </div>
+  </section>
+  <FinalCta lang={lang} />
+</Base>
+
+<style>
+  .rs { display: grid; gap: 18px; }
+  .rs > .h3 { margin-top: 24px; font-size: 22px; }
+  .rs > .h3:first-child { margin-top: 0; }
+  .rs > .h3 span { color: var(--ink-3); font-weight: 500; }
+  .rs-list { list-style: none; border-top: 2px solid var(--ink); }
+  .rs-list li { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 16px; padding-block: 20px; border-bottom: 1px solid var(--rule); }
+  .rs-list--talks li { grid-template-columns: minmax(0, 1fr); }
+  .rs-year { font: 500 14px var(--mono); color: var(--lapis); padding-top: 3px; }
+  .rs-list h3 { font-size: 17.5px; font-weight: 620; line-height: 1.35; max-width: 80ch; font-stretch: 100%; letter-spacing: -0.005em; }
+  .rs-a { margin-top: 6px; font-size: 14.5px; color: var(--ink-3); }
+  .rs-a :global(b) { color: var(--ink-2); }
+  .rs-sum { margin-top: 6px; font-size: 15px; color: var(--ink-2); max-width: 80ch; }
+  .rs-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 14px; }
+  .rs-links a { display: inline-flex; align-items: center; gap: 4px; color: var(--lapis); font-weight: 560; text-decoration: none; }
+  .rs-links a.mono { font-family: var(--mono); font-size: 12.5px; }
+  .rs-links a:hover { text-decoration: underline; }
+  .rs-press { margin-top: 24px; padding: 22px 24px; border-radius: var(--r-lg); background: var(--wash); border: 1px solid var(--rule); }
+  .rs-press p { margin-top: 8px; color: var(--ink-2); }
+  @media (max-width: 560px) { .rs-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+</style>

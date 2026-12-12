@@ -1,39 +1,51 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
-import Plans from '../components/home/Plans.astro';
-import Process from '../components/home/Process.astro';
 import FinalCta from '../components/home/FinalCta.astro';
 import Icon from '../components/ui/Icon.astro';
-import { plates, monitorPlate } from '../lib/plates';
+import { monitorPlate } from '../lib/plates';
 import { getDict, path, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const pg = t.pages.services;
-type Id = keyof typeof plates;
+const icons = ['history', 'activity', 'layers'] as const;
+const ld = t.services.items.map((s) => ({ '@type': 'Service', name: s.name, serviceType: s.kind, description: s.text, provider: { '@type': 'Organization', name: 'SARV' } }));
 ---
-<Base lang={lang} title={pg.title} description={pg.lead} current="services">
+<Base lang={lang} title={pg.title} description={pg.desc} current="services" ld={ld}>
   <PageHead title={pg.h1} lead={pg.lead} visual={monitorPlate(400, 250, 17)} caption={t.common.synthetic}>
     <div class="pg-actions">
-      <a class="btn btn--light" href={path(lang, '/contact/')}>{t.hero.submit}<Icon name="arrow-right" size={18} /></a>
-      <a class="btn btn--ghost" href={path(lang, '/contact/')}>{t.cta.secondary}</a>
+      <a class="btn btn--light" href={`${path(lang, '/contact/')}?service=feasibility`}>{t.nav.cta}<Icon name="arrow-right" size={18} /></a>
     </div>
   </PageHead>
 
-  <section class="band svc-list" aria-label={t.services.title}>
-    <div class="wrap">
-      {t.services.items.map((it) => (
-        <article class="svc-item" id={it.id}>
-          <div class="svc-plate" set:html={plates[it.id as Id]()} />
-          <div class="svc-text">
-            <h2 class="h3">{it.title}</h2>
-            <p>{it.text}</p>
-            <ul class="ticks">{it.out.map((o) => <li>{o}</li>)}</ul>
+  <section class="band svc" aria-label={pg.title}>
+    <div class="wrap svc-list">
+      {t.services.items.map((s, i) => (
+        <article class="svc-item" id={s.id} aria-labelledby={`svc-${s.id}`}>
+          <header class="svc-h">
+            <span class="svc-ico"><Icon name={icons[i]} size={24} /></span>
+            <p class="svc-kind">{s.kind}</p>
+            <h2 class="h2" id={`svc-${s.id}`}>{s.name}</h2>
+            <p class="svc-for">{s.for}</p>
+            <p class="svc-text">{s.text}</p>
+            <a class="btn btn--primary btn--sm" href={`${path(lang, '/contact/')}?service=${s.id}`}>{pg.quote}<Icon name="arrow-right" size={16} /></a>
+          </header>
+          <div class="svc-cols">
+            <div>
+              <h3 class="svc-lab">{pg.questionsTitle}</h3>
+              <ul class="ticks">{s.questions.map((x) => <li>{x}</li>)}</ul>
+            </div>
+            <div>
+              <h3 class="svc-lab">{pg.deliverablesTitle}</h3>
+              <ul class="ticks">{s.deliverables.map((x) => <li>{x}</li>)}</ul>
+            </div>
+            <p class="svc-time"><Icon name="clock" size={16} /><span><b>{pg.timeTitle}:</b> {s.time}</span></p>
           </div>
         </article>
       ))}
+      <p class="svc-price"><Icon name="info" size={16} />{pg.priceNote}</p>
     </div>
   </section>
 
@@ -50,24 +62,47 @@ type Id = keyof typeof plates;
     </div>
   </section>
 
-  <Plans lang={lang} band="band--rule" />
-  <Process lang={lang} />
+  <section class="band" aria-labelledby="steps-title">
+    <div class="wrap">
+      <h2 id="steps-title" class="h2 steps-t">{pg.stepsTitle}</h2>
+      <ol class="steps">
+        {pg.steps.map(([a, b], i) => <li><span class="steps-n">{String(i + 1).padStart(2, '0')}</span><h3>{a}</h3><p>{b}</p></li>)}
+      </ol>
+    </div>
+  </section>
   <FinalCta lang={lang} />
 </Base>
 
 <style>
   .pg-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-  .svc-item { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding-block: clamp(28px, 4vw, 48px); border-top: 1px solid var(--rule); }
+  .svc-list { display: grid; gap: 0; }
+  .svc-item { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px clamp(32px, 5vw, 80px); padding-block: clamp(32px, 4vw, 52px); border-top: 1px solid var(--rule); scroll-margin-top: 90px; }
   .svc-item:first-child { border-top: 0; padding-top: 0; }
-  .svc-plate { border-radius: var(--r); overflow: hidden; line-height: 0; background: var(--night); }
-  .svc-plate :global(svg) { width: 100%; height: auto; }
-  .svc-text { display: grid; gap: 14px; }
-  .svc-text .h3 { font-size: clamp(24px, 2.4vw, 32px); }
-  .svc-text p { color: var(--ink-2); font-size: 18px; max-width: 56ch; }
+  .svc-h { display: grid; gap: 10px; justify-items: start; align-content: start; }
+  .svc-ico { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--night); color: #46d3c9; }
+  .svc-kind { font-size: 12.5px; font-weight: 640; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); margin-top: 6px; }
+  .svc-h .h2 { font-size: clamp(28px, 2.8vw, 38px); }
+  .svc-for { font-weight: 600; color: var(--lapis); }
+  .svc-text { color: var(--ink-2); font-size: 17px; max-width: 52ch; margin-bottom: 8px; }
+  .svc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-content: start; padding: clamp(20px, 2.4vw, 28px); border-radius: var(--r-lg); background: var(--wash); border: 1px solid var(--rule); }
+  .svc-lab { font-size: 13px; font-weight: 640; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; font-stretch: 100%; }
+  .svc-cols .ticks { font-size: 15.5px; color: var(--ink-2); }
+  .svc-time { grid-column: 1 / -1; display: flex; gap: 8px; align-items: start; padding-top: 14px; border-top: 1px solid var(--rule-2); font-size: 14.5px; color: var(--ink-2); }
+  .svc-time :global(.ico) { flex: none; margin-top: 3px; color: var(--lapis); }
+  .svc-price { display: flex; gap: 8px; align-items: start; padding-top: 24px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
+  .svc-price :global(.ico) { flex: none; margin-top: 3px; }
   .incl-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px clamp(32px, 6vw, 96px); align-items: start; }
-  .incl-list { margin-top: 28px; font-size: 18px; }
+  .incl-list { margin-top: 28px; font-size: 17px; }
   .formats { padding: 28px; border-radius: var(--r-lg); background: #fff; border: 1px solid var(--rule); }
   .formats ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .formats .chip { font-family: var(--mono); font-stretch: 87.5%; font-size: 13px; }
+  .steps-t { margin-bottom: clamp(24px, 3vw, 40px); }
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+  .steps li { display: grid; gap: 8px; align-content: start; padding-top: 16px; border-top: 2px solid var(--ink); }
+  .steps-n { font: 500 13px var(--mono); color: var(--lapis); }
+  .steps h3 { font-size: 17px; font-weight: 650; font-stretch: 100%; letter-spacing: -0.01em; }
+  .steps p { font-size: 14.5px; color: var(--ink-2); }
+  @media (max-width: 1000px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 860px) { .svc-item, .incl-in { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .svc-cols, .steps { grid-template-columns: minmax(0, 1fr); } }
 </style>

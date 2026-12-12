@@ -4,13 +4,13 @@
  * and the landslide sink while the years play. Plain canvas 2D with a perspective camera,
  * painted far to near; drag to turn it.
  */
-import { rng, gauss, smooth, rampColor, hillH, land, bowlW, slideW, tunnelW, BOWL, UPLIFT, TUN, riverY, railY, roadY, BRIDGE_X, cityD } from './explorer';
+import { rng, gauss, smooth, rampColor, hillH, land, bowlW, slideW, tunnelW, BOWL, UPLIFT, TUN, SLIDE, riverY, railY, roadY, BRIDGE_X, cityD } from './explorer';
 
 /** a building: rotated footprint (centre, half sizes, angle) and height, km */
 type Bld = { x: number; y: number; hw: number; hd: number; c: number; s: number; h: number; k: [number, number][] };
 
 const TAU = Math.PI * 2;
-const SPAN = 10.92; // 2016.0 to 2026.92
+export const SPAN = 10.92; // 2016.0 to 2026.92
 const XR = 4.6, YR = 3.0; // half extents of the block, km
 const EX = 0.0021; // vertical exaggeration, km of height per mm
 const DEPTH = 0.95; // block thickness below the surface
@@ -38,9 +38,17 @@ export class Terrain3D {
   t = SPAN;
   yaw = -0.34; elev = 0.58; dragYaw = 0; dragElev = 0;
   clock = 0;
+  hold = 0;
   visible = true;
   reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  playing = !this.reduce;
+  dirty = true;
+  sel = -1;
+  /** screen positions from the last frame, for picking */
+  sx = new Float32Array(0); sy = new Float32Array(0);
   onYear?: (year: number) => void;
+  onPick?: (i: number) => void;
+  onPlay?: (playing: boolean) => void;
 
   constructor(cv: HTMLCanvasElement) {
     this.cv = cv;
@@ -60,6 +68,7 @@ export class Terrain3D {
   }
 
   generate() {
+    this.sx = new Float32Array(0); this.sy = new Float32Array(0);
     const target = Math.round(Math.max(3200, Math.min(10000, (this.W * this.H) / 120)));
     const r = rng(42);
     const prob = [0, 0.82, 0.05, 0.03, 0.05, 0.3, 0.34, 1, 1, 0.75];
@@ -346,18 +355,78 @@ export class Terrain3D {
       dots(roofs[s]);
     }
     ctx.globalAlpha = 1;
+    this.sx = px; this.sy = py;
+    const i = this.sel;
+    if (i >= 0 && i < n) {
+      const g = P(this.x[i], this.y[i], this.h[i] + this.disp(i, t) * EX + this.roof[i] + 0.42);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(px[i], py[i]); ctx.lineTo(g[0], g[1]); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(g[0], g[1], 3, 0, TAU); ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fff';
+      ctx.beginPath(); ctx.arc(px[i], py[i], 6.5, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = 'rgba(10,16,28,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(px[i], py[i], 8.5, 0, TAU); ctx.stroke();
+    }
   }
 
-  /** years played on a loop: flat in 2016, sinking to 2026, a pause, then back */
+  /** nearest drawn point to a screen position, or -1 */
+  pick(x: number, y: number, maxD = 16) {
+    let bi = -1, bd = maxD * maxD;
+    for (let i = 0; i < this.sx.length; i++) {
+      const d = (this.sx[i] - x) ** 2 + (this.sy[i] - y) ** 2;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi;
+  }
+
+  /** representative points of each synthetic story, by world position */
+  samples() {
+    const at: Record<string, [number, number]> = {
+      bowl: [BOWL.x, BOWL.y],
+      tunnel: [(TUN.ax + TUN.bx) / 2 + 0.4, (TUN.ay + TUN.by) / 2 + 0.1],
+      slide: [SLIDE.x, SLIDE.y],
+      bridge: [BRIDGE_X, riverY(BRIDGE_X)],
+      rail: [2.1, railY(2.1)],
+      stable: [-2.1, -1.3],
+    };
+    const out: Record<string, number> = {};
+    for (const [k, [cx, cy]] of Object.entries(at)) {
+      let bi = -1, bd = Infinity;
+      for (let i = 0; i < this.n; i++) {
+        const d = Math.hypot(this.x[i] - cx, this.y[i] - cy);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      out[k] = bi;
+    }
+    return out;
+  }
+
+  /** synthetic time series of point i, one sample per 12 days, with small deterministic noise */
+  series(i: number): [number, number][] {
+    const r = rng(1000 + i * 7919), out: [number, number][] = [];
+    for (let t = 0; t <= SPAN + 1e-6; t += 12 / 365.25) out.push([2016 + t, this.disp(i, t) + gauss(r) * 1.6]);
+    return out;
+  }
+
+  select(i: number) { this.sel = i; this.dirty = true; this.onPick?.(i); }
+  setT(t: number) { this.t = Math.max(0, Math.min(SPAN, t)); this.hold = 0; this.dirty = true; this.onYear?.(2016 + this.t); }
+  play() {
+    if (this.t >= SPAN - 0.01) this.t = 0;
+    this.playing = true; this.onPlay?.(true);
+  }
+  pause() { this.playing = false; this.dirty = true; this.onPlay?.(false); }
+
+  /** years play forward from 2016 to 2026, pause on the last year, then start again */
   tick(dt: number) {
     this.clock += dt;
-    const C = 15, c = this.clock % C;
-    let k: number;
-    if (c < 1.2) k = 0;
-    else if (c < 11.2) k = (c - 1.2) / 10;
-    else if (c < 13.6) k = 1;
-    else k = 1 - smooth((c - 13.6) / 1.4);
-    this.t = k * SPAN;
+    if (this.t >= SPAN) {
+      this.hold += dt;
+      if (this.hold > 2.2) { this.hold = 0; this.t = 0; }
+    } else this.t = Math.min(SPAN, this.t + dt * (SPAN / 11));
     this.yaw = -0.34 + 0.2 * Math.sin(this.clock * 0.09);
     this.onYear?.(2016 + this.t);
   }
@@ -365,30 +434,42 @@ export class Terrain3D {
   start() {
     this.layout();
     this.generate();
-    if (this.reduce) { this.t = SPAN; this.onYear?.(2016 + SPAN); this.draw(); }
+    this.onYear?.(2016 + this.t);
+    this.onPlay?.(this.playing);
     let last = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (this.visible && !document.hidden && !this.reduce) { this.tick(dt); this.draw(); }
+      if (this.visible && !document.hidden) {
+        if (this.playing) { this.tick(dt); this.dirty = true; }
+        if (this.dirty) { this.dirty = false; this.draw(); }
+      }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
 
     // drag sideways to turn the block, up and down to tilt it
-    let drag: { x: number; y: number; yaw: number; elev: number } | null = null;
+    let drag: { x: number; y: number; yaw: number; elev: number; moved: boolean } | null = null;
     this.cv.addEventListener('pointerdown', (e) => {
-      drag = { x: e.clientX, y: e.clientY, yaw: this.dragYaw, elev: this.dragElev };
+      drag = { x: e.clientX, y: e.clientY, yaw: this.dragYaw, elev: this.dragElev, moved: false };
       this.cv.setPointerCapture(e.pointerId);
     });
     this.cv.addEventListener('pointermove', (e) => {
       if (!drag) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
+      this.dirty = true;
       this.dragYaw = Math.max(-1.2, Math.min(1.2, drag.yaw + (e.clientX - drag.x) * 0.006));
       if (e.pointerType === 'mouse') this.dragElev = Math.max(-0.28, Math.min(0.45, drag.elev + (e.clientY - drag.y) * 0.004));
-      if (this.reduce) this.draw();
     });
     const end = () => (drag = null);
-    this.cv.addEventListener('pointerup', end);
+    this.cv.addEventListener('pointerup', (e) => {
+      if (drag && !drag.moved) {
+        const r = this.cv.getBoundingClientRect();
+        const i = this.pick(e.clientX - r.left, e.clientY - r.top, e.pointerType === 'touch' ? 24 : 14);
+        if (i >= 0) this.select(i);
+      }
+      end();
+    });
     this.cv.addEventListener('pointercancel', end);
 
     let rt = 0;
@@ -396,7 +477,7 @@ export class Terrain3D {
       clearTimeout(rt);
       rt = window.setTimeout(() => {
         const r = this.cv.getBoundingClientRect();
-        if (Math.round(r.width) !== this.W || Math.round(r.height) !== this.H) { this.layout(); this.generate(); this.draw(); }
+        if (Math.round(r.width) !== this.W || Math.round(r.height) !== this.H) { this.layout(); this.generate(); this.sel = -1; this.onPick?.(-1); this.dirty = true; }
       }, 160);
     }).observe(this.cv);
     new IntersectionObserver((es) => (this.visible = es[0].isIntersecting), { threshold: 0.05 }).observe(this.cv);

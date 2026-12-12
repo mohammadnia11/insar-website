@@ -8,43 +8,58 @@ import Footer from '../components/Footer.astro';
 import { getDict, altPath, plain, type Lang } from '../i18n';
 import { SITE } from '../config/site';
 
-interface Props { lang: Lang; title?: string; description?: string; current?: string }
-const { lang, title, description, current = '' } = Astro.props;
+interface Props {
+  lang: Lang; title?: string; description?: string; current?: string;
+  /** extra JSON-LD objects for this page (Person, ScholarlyArticle, Dataset…) */
+  ld?: Record<string, unknown>[];
+  /** keep a single page out of search even in production */
+  noindex?: boolean;
+}
+const { lang, title, description, current = '', ld: extra = [], noindex = false } = Astro.props;
 const t = getDict(lang);
 const brand = lang === 'fa' ? SITE.nameFa : SITE.name;
 const pageTitle = title ? `${plain(title)} | ${brand}` : plain(t.meta.title);
 const desc = plain(description ?? t.meta.description);
 const here = Astro.url.pathname;
-const site = Astro.site ?? new URL('https://example.com');
+const site = Astro.site ?? new URL(SITE.siteUrl);
 const self = new URL(here, site).href;
 const other = new URL(altPath(lang, here), site).href;
 const enUrl = lang === 'en' ? self : other;
 const faUrl = lang === 'fa' ? self : other;
 const og = new URL(lang === 'fa' ? '/og-fa.jpg' : '/og-en.jpg', site).href;
-const ld = {
-  '@context': 'https://schema.org',
+const org = {
   '@type': 'Organization',
+  '@id': new URL('/#org', site).href,
   name: SITE.name,
+  ...(SITE.legalName ? { legalName: SITE.legalName } : {}),
   ...(SITE.persian ? { alternateName: SITE.nameFa } : {}),
   url: site.href,
   logo: new URL('/brand/sarv-mark.png', site).href,
   description: plain(t.meta.description),
+  ...(SITE.email ? { email: SITE.email } : {}),
+  founder: { '@type': 'Person', name: t.pages.about.founder.name },
+  ...(SITE.social.some((s) => s.href) ? { sameAs: SITE.social.filter((s) => s.href).map((s) => s.href) } : {}),
 };
+const ld = { '@context': 'https://schema.org', '@graph': [org, { '@type': 'WebPage', url: self, name: pageTitle, description: desc, isPartOf: { '@type': 'WebSite', url: site.href, name: SITE.name } }, ...extra] };
+const robots = !SITE.production || noindex ? 'noindex, nofollow' : 'index, follow';
 ---
 <!doctype html>
-<html lang={lang} dir={t.dir} data-draft={String(SITE.draft)}>
+<html lang={lang} dir={t.dir} data-draft={String(SITE.draft)} class="no-js">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={desc} />
-    {SITE.draft && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="robots" content={robots} />
+    <script is:inline>document.documentElement.classList.replace('no-js', 'js')</script>
     <link rel="canonical" href={self} />
     {SITE.persian && <link rel="alternate" hreflang="en" href={enUrl} />}
     {SITE.persian && <link rel="alternate" hreflang="fa" href={faUrl} />}
     {SITE.persian && <link rel="alternate" hreflang="x-default" href={enUrl} />}
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap.xml" />
     <meta name="theme-color" content="#0a101c" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={brand} />
@@ -52,6 +67,9 @@ const ld = {
     <meta property="og:description" content={desc} />
     <meta property="og:url" content={self} />
     <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${SITE.name}: ${plain(t.meta.tagline)}`} />
     <meta property="og:locale" content={t.locale} />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />

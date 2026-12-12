@@ -40,12 +40,26 @@ import route from 'lucide-static/icons/route.svg?raw';
 import gauge from 'lucide-static/icons/gauge.svg?raw';
 import grid from 'lucide-static/icons/grid-3x3.svg?raw';
 import badge from 'lucide-static/icons/badge-check.svg?raw';
+import plane from 'lucide-static/icons/plane.svg?raw';
+import anchor from 'lucide-static/icons/anchor.svg?raw';
+import flame from 'lucide-static/icons/flame.svg?raw';
+import info from 'lucide-static/icons/info.svg?raw';
+import upload from 'lucide-static/icons/upload.svg?raw';
+import undo from 'lucide-static/icons/undo-2.svg?raw';
+import trash from 'lucide-static/icons/trash-2.svg?raw';
+import pencil from 'lucide-static/icons/pencil.svg?raw';
+import book from 'lucide-static/icons/book-open.svg?raw';
+import microscope from 'lucide-static/icons/microscope.svg?raw';
+import radar from 'lucide-static/icons/radar.svg?raw';
+import sigma from 'lucide-static/icons/sigma.svg?raw';
+import mountainSnow from 'lucide-static/icons/mountain-snow.svg?raw';
 
 const icons = {
   'arrow-right': arrowRight, 'arrow-up-right': arrowUpRight, menu, x, check, satellite, history, bell, train,
   droplets, pickaxe, mountain, building, crosshair, layers, map, 'file-text': fileText, code, mail, phone,
   'map-pin': mapPin, clock, play, pause, 'chevron-down': chevronDown, download, globe, alert, activity, factory,
   fuel, landmark, shield, construction, send, waves, route, gauge, grid, badge,
+  plane, anchor, flame, info, upload, undo, trash, pencil, book, microscope, radar, sigma, 'mountain-snow': mountainSnow,
 };
 export type IconName = keyof typeof icons;
 interface Props { name: IconName; size?: number; class?: string; stroke?: number }

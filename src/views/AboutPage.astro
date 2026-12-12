@@ -5,16 +5,24 @@ import FinalCta from '../components/home/FinalCta.astro';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/ui/Icon.astro';
 import R from '../components/ui/R.astro';
-import { getDict, plain, type Lang } from '../i18n';
+import { getDict, plain, path, type Lang } from '../i18n';
 import { SITE } from '../config/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const pg = t.pages.about;
-const email = plain(SITE.email);
+const f = pg.founder;
+const ld = [{
+  '@type': 'Person',
+  name: f.name,
+  jobTitle: f.role,
+  worksFor: { '@type': 'Organization', name: SITE.name },
+  alumniOf: [{ '@type': 'CollegeOrUniversity', name: 'The University of Hong Kong' }, { '@type': 'CollegeOrUniversity', name: 'Institute for Advanced Studies in Basic Sciences' }],
+  sameAs: f.links.map((l) => l.url),
+}];
 ---
-<Base lang={lang} title={pg.title} description={plain(pg.lead)} current="about">
+<Base lang={lang} title={pg.title} description={pg.desc} current="about" ld={ld}>
   <PageHead title={pg.h1}>
     <p class="lead ab-lead"><R t={pg.lead} /></p>
   </PageHead>
@@ -75,19 +83,7 @@ const email = plain(SITE.email);
           </p>
         </div>
       </article>
-      <dl class="ab-creds" aria-label={pg.credTitle}>
-        {pg.creds.map(([v, l]) => <div><dt>{l}</dt><dd><R t={v} /></dd></div>)}
-      </dl>
-    </div>
-  </section>
-
-  <section class="band" id="careers" aria-labelledby="careers-title">
-    <div class="wrap ab-careers">
-      <h2 id="careers-title" class="h2">{pg.careersTitle}</h2>
-      <div>
-        <p class="lead"><R t={pg.careersText} /></p>
-        <a class="btn btn--primary" href={`mailto:${email}`}><Icon name="mail" size={18} />{pg.careersCta}</a>
-      </div>
+      <p class="ab-note">{pg.teamNote} <a href={path(lang, '/research/')}>{pg.research}<Icon name="arrow-right" size={14} /></a></p>
     </div>
   </section>
 
@@ -125,15 +121,10 @@ const email = plain(SITE.email);
   .ab-f-links a:hover { border-color: var(--lapis); color: var(--lapis); }
   .ab-role { color: var(--lapis); font-weight: 600; font-size: 15.5px; }
   .ab-bio { color: var(--ink-2); font-size: 17px; max-width: 60ch; }
-  .ab-creds { margin: clamp(40px, 5vw, 64px) 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
-  .ab-creds div { display: flex; flex-direction: column-reverse; gap: 6px; padding-top: 16px; border-top: 2px solid var(--ink); }
-  .ab-creds dd { margin: 0; font-size: 28px; font-weight: 680; font-stretch: 108%; }
-  .ab-creds dt { color: var(--ink-3); font-size: 15px; }
-  .ab-careers { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px clamp(32px, 6vw, 96px); align-items: start; }
-  .ab-careers .btn { margin-top: 24px; }
+  .ab-note { margin-top: 28px; color: var(--ink-2); font-size: 15.5px; }
+  .ab-note a { display: inline-flex; align-items: center; gap: 4px; color: var(--lapis); font-weight: 600; margin-inline-start: 6px; }
   @media (max-width: 900px) {
-    .ab-story, .ab-careers, .ab-name-in { grid-template-columns: minmax(0, 1fr); }
-    .ab-creds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ab-story, .ab-name-in { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 600px) { .ab-values { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) { .ab-founder { grid-template-columns: minmax(0, 1fr); } .ab-face { max-width: 260px; } .ab-f-meta { grid-template-columns: minmax(0, 1fr); } }

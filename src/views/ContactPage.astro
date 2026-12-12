@@ -2,9 +2,8 @@
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Icon from '../components/ui/Icon.astro';
-import R from '../components/ui/R.astro';
 import FormMsg from '../components/ui/FormMsg.astro';
-import { getDict, plain, digits, type Lang } from '../i18n';
+import { getDict, path, type Lang } from '../i18n';
 import { SITE } from '../config/site';
 
 interface Props { lang: Lang }
@@ -12,68 +11,88 @@ const { lang } = Astro.props;
 const t = getDict(lang);
 const pg = t.pages.contact;
 const f = pg.form;
-const e = t.estimator;
-const labels = { apps: e.apps, covers: e.covers, needs: e.needs, details: e.details, unit: e.unit, snapshot: t.cta.primary };
-const days = digits(lang, SITE.snapshot.days);
-const email = plain(SITE.email);
-const phone = plain(SITE.phone);
+const mb = String(SITE.upload.maxMB);
+const aoiL = { draw: f.draw, finish: f.finish, help: f.drawHelp, area: f.area, km2: f.km2, vertices: f.vertices, features: f.features, fileOk: f.fileOk, errType: f.errType, errSize: f.errSize, errParse: f.errParse, mapOff: f.mapOff, mb };
+const founderLinks = t.pages.about.founder.links;
 ---
-<Base lang={lang} title={pg.title} description={pg.lead} current="contact">
+<Base lang={lang} title={pg.title} description={pg.desc} current="contact">
   <PageHead title={pg.h1} lead={pg.lead} />
 
   <section class="band ct" aria-label={pg.title}>
     <div class="wrap ct-in">
-      <form class="ct-form" data-form data-endpoint={SITE.formEndpoint} data-contact data-labels={JSON.stringify(labels)} method="post">
+      <form class="ct-form" data-form data-contact data-endpoint={SITE.formEndpoint} data-turnstile={SITE.turnstileSiteKey} data-sending={t.common.formSending} data-subject="Feasibility request" method="post" enctype="multipart/form-data" novalidate={false}>
         <input type="hidden" name="form" value="contact" />
-        <div class="ct-scope" data-scope-box hidden>
-          <p class="ct-scope-t">{f.scope}</p>
-          <p class="ct-scope-v" data-scope-text></p>
-          <input type="hidden" name="scope" data-scope-input />
+        <input type="hidden" name="page" value="/contact/" />
+        <div class="ct-hp" data-hp aria-hidden="true">
+          <label for="c-website">{f.honeypot}</label>
+          <input id="c-website" name="website" tabindex="-1" autocomplete="off" />
         </div>
         <div class="ct-row">
           <div class="field">
             <label class="label" for="c-name">{f.name}</label>
-            <input class="input" id="c-name" name="name" autocomplete="name" required />
+            <input class="input" id="c-name" name="name" autocomplete="name" required maxlength="120" />
           </div>
           <div class="field">
             <label class="label" for="c-email">{f.email}</label>
-            <input class="input" id="c-email" name="email" type="email" autocomplete="email" required dir="ltr" />
+            <input class="input" id="c-email" name="email" type="email" autocomplete="email" required maxlength="200" dir="ltr" />
           </div>
         </div>
         <div class="ct-row">
           <div class="field">
             <label class="label" for="c-org">{f.org}</label>
-            <input class="input" id="c-org" name="organisation" autocomplete="organization" />
+            <input class="input" id="c-org" name="organisation" autocomplete="organization" maxlength="160" />
           </div>
           <div class="field">
             <label class="label" for="c-country">{f.country}</label>
-            <input class="input" id="c-country" name="country" autocomplete="country-name" />
+            <input class="input" id="c-country" name="country" autocomplete="country-name" maxlength="80" />
+          </div>
+        </div>
+        <div class="ct-row">
+          <div class="field">
+            <label class="label" for="c-app">{f.app}</label>
+            <select class="select" id="c-app" name="application">
+              {Object.entries(f.apps).map(([k, v]) => <option value={k}>{v}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="c-service">{f.service}</label>
+            <select class="select" id="c-service" name="service">
+              {Object.entries(f.services).map(([k, v]) => <option value={k}>{v}</option>)}
+            </select>
           </div>
         </div>
         <div class="field">
-          <label class="label" for="c-app">{f.app}</label>
-          <select class="select" id="c-app" name="application">
-            {Object.entries(e.apps).map(([k, v]) => <option value={k}>{v}</option>)}
-          </select>
-        </div>
-        <div class="field">
           <label class="label" for="c-site">{f.site}</label>
-          <textarea class="textarea" id="c-site" name="message" rows="5" placeholder={f.sitePh} required></textarea>
+          <textarea class="textarea" id="c-site" name="message" rows="5" placeholder={f.sitePh} required maxlength="5000"></textarea>
         </div>
-        <div class="field">
-          <label class="label" for="c-file">{f.file}</label>
-          <input class="input ct-file" id="c-file" name="aoi" type="file" accept=".kml,.kmz,.geojson,.json,.zip" />
-          <p class="hint">{f.fileHint}</p>
-        </div>
+
+        <fieldset class="field aoi" data-aoi data-l={JSON.stringify(aoiL)} data-tiles={SITE.mapTiles} data-attr={SITE.mapAttribution} data-types={SITE.upload.types.join(',')}>
+          <legend class="label">{f.aoiTitle}</legend>
+          <p class="hint">{f.aoiHint.replace('{mb}', mb)}</p>
+          <div class="aoi-bar" data-aoi-bar hidden>
+            <button type="button" class="aoi-btn" data-aoi-draw><Icon name="pencil" size={16} /><span data-aoi-draw-l>{f.draw}</span></button>
+            <button type="button" class="aoi-btn" data-aoi-undo disabled><Icon name="undo" size={16} />{f.undo}</button>
+            <button type="button" class="aoi-btn" data-aoi-clear disabled><Icon name="trash" size={16} />{f.clear}</button>
+            <label class="aoi-btn aoi-up"><Icon name="upload" size={16} />{f.upload}<input type="file" name="aoi_file" accept={SITE.upload.types.join(',')} data-aoi-file /></label>
+          </div>
+          <div class="aoi-map" data-aoi-map role="application" aria-label={f.mapLabel} hidden></div>
+          <p class="aoi-off" data-aoi-off hidden>{f.mapOff}</p>
+          <p class="aoi-status" data-aoi-status aria-live="polite"></p>
+          <noscript><input class="input ct-file" type="file" name="aoi_file" accept={SITE.upload.types.join(',')} /></noscript>
+          <input type="hidden" name="aoi_geojson" data-aoi-geo />
+          <input type="hidden" name="aoi_summary" data-aoi-sum />
+        </fieldset>
+
         <fieldset class="field">
           <legend class="label">{f.when}</legend>
           <div class="seg">
             {f.whens.map((w, i) => <label><input type="radio" name="when" value={w} checked={i === 1} /><span>{w}</span></label>)}
           </div>
         </fieldset>
-        <label class="check"><input type="checkbox" name="consent" required /><span>{f.consent}</span></label>
+        <label class="check"><input type="checkbox" name="consent" required /><span>{f.consent} <a href={path(lang, '/privacy/')} target="_blank">{f.privacy}</a>.</span></label>
+        <div class="ct-ts" data-turnstile hidden></div>
         <div class="ct-send">
-          <button class="btn btn--primary" type="submit"><Icon name="send" size={18} />{f.submit}</button>
+          <button class="btn btn--primary" type="submit"><Icon name="send" size={18} /><span data-label>{f.submit}</span></button>
         </div>
         <FormMsg lang={lang} />
       </form>
@@ -82,18 +101,14 @@ const phone = plain(SITE.phone);
         <div>
           <h2 class="h3">{pg.nextTitle}</h2>
           <ol class="ct-next">
-            {pg.next.map(([a, b]) => (
-              <li><p class="ct-when"><R t={a} vars={{ days }} /></p><p>{b}</p></li>
-            ))}
+            {pg.next.map(([a, b]) => <li><p class="ct-when">{a}</p><p>{b}</p></li>)}
           </ol>
         </div>
         <div class="ct-direct">
           <h2 class="h3">{pg.detailsTitle}</h2>
           <ul>
-            <li><Icon name="mail" size={20} /><span><b>{pg.email}</b><a href={`mailto:${email}`} dir="ltr"><R t={SITE.email} /></a></span></li>
-            <li><Icon name="phone" size={20} /><span><b>{pg.phone}</b><a href={`tel:${phone.replace(/\s/g, '')}`} dir="ltr"><R t={SITE.phone} /></a></span></li>
-            <li><Icon name="map-pin" size={20} /><span><b>{pg.address}</b><R t={SITE.address[lang]} /></span></li>
-            <li><Icon name="clock" size={20} /><span><b>{pg.hours}</b><R t={SITE.hours[lang]} /></span></li>
+            {SITE.email && <li><Icon name="mail" size={20} /><span><b>{pg.email}</b><a href={`mailto:${SITE.email}`} dir="ltr">{SITE.email}</a></span></li>}
+            <li><Icon name="globe" size={20} /><span><b>{pg.founder}</b><span class="ct-links">{founderLinks.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.label}</a>)}</span></span></li>
           </ul>
         </div>
       </aside>
@@ -103,48 +118,119 @@ const phone = plain(SITE.phone);
 
 <script>
   import { initForms } from '../scripts/forms';
+  import { readAoi, areaKm2, AoiError, type Geo } from '../scripts/aoi-parse';
   initForms();
+
   const form = document.querySelector<HTMLFormElement>('[data-contact]');
-  if (form) {
-    const L = JSON.parse(form.dataset.labels || '{}');
-    const q = new URLSearchParams(location.search);
-    const lang = document.documentElement.lang;
-    const parts: string[] = [];
-    const app = q.get('app');
-    if (app && L.apps[app]) {
-      parts.push(L.apps[app]);
-      (form.elements.namedItem('application') as HTMLSelectElement).value = app;
-    }
-    const area = parseFloat(q.get('area') || '');
-    if (!isNaN(area)) parts.push(`${new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-GB', { maximumFractionDigits: 1 }).format(area)} ${L.unit}`);
-    const cover = q.get('cover'); if (cover && L.covers[cover]) parts.push(L.covers[cover]);
-    const need = q.get('need');
-    if (need && L.needs[need]) parts.push(L.needs[need]);
-    if (need === 'snapshot') parts.push(L.snapshot);
-    const detail = q.get('detail'); if (detail && L.details[detail]) parts.push(L.details[detail]);
-    if (parts.length) {
-      const box = form.querySelector<HTMLElement>('[data-scope-box]')!;
-      const text = parts.join(lang === 'fa' ? '، ' : ', ');
-      box.hidden = false;
-      form.querySelector<HTMLElement>('[data-scope-text]')!.textContent = text;
-      form.querySelector<HTMLInputElement>('[data-scope-input]')!.value = text;
-    }
+  const box = form?.querySelector<HTMLElement>('[data-aoi]');
+  if (form && box) {
+    const L = JSON.parse(box.dataset.l || '{}');
+    const types = (box.dataset.types || '').split(',');
+    const q = <T extends Element = HTMLElement>(s: string) => box.querySelector<T>(s)!;
+    const status = q('[data-aoi-status]');
+    const geoIn = q<HTMLInputElement>('[data-aoi-geo]');
+    const sumIn = q<HTMLInputElement>('[data-aoi-sum]');
+    const file = q<HTMLInputElement>('[data-aoi-file]');
+    const drawBtn = q<HTMLButtonElement>('[data-aoi-draw]');
+    const undoBtn = q<HTMLButtonElement>('[data-aoi-undo]');
+    const clearBtn = q<HTMLButtonElement>('[data-aoi-clear]');
+    const fmt = new Intl.NumberFormat(document.documentElement.lang === 'fa' ? 'fa-IR' : 'en-GB', { maximumFractionDigits: 2 });
+    const say = (text: string, bad = false) => { status.textContent = text; status.classList.toggle('bad', bad); };
+    const setGeo = (g: Geo | null, label = '') => {
+      geoIn.value = g ? JSON.stringify(g) : '';
+      const a = g ? areaKm2(g) : 0;
+      sumIn.value = g ? `${label ? `${label}, ` : ''}${g.features.length} ${L.features}, ${fmt.format(a)} ${L.km2}` : '';
+      clearBtn.disabled = !g && !file.value;
+      return a;
+    };
+    q('[data-aoi-bar]').hidden = false;
+    const mapEl = q('[data-aoi-map]');
+    mapEl.hidden = false;
+    type M = import('../scripts/aoi-map').AoiMap;
+    let map: M | null = null;
+    const ready = import('../scripts/aoi-map').then(({ createMap }) => {
+      map = createMap(mapEl, box.dataset.tiles!, box.dataset.attr!, (g) => {
+        // a drawn polygon replaces any uploaded file
+        file.value = '';
+        file.removeAttribute('data-invalid');
+        const a = setGeo(g);
+        if (g) say(`${L.area}: ${fmt.format(a)} ${L.km2}`);
+      }, () => { q('[data-aoi-off]').hidden = false; }, () => {
+        const d = map!.drawing();
+        drawBtn.querySelector('[data-aoi-draw-l]')!.textContent = d ? L.finish : L.draw;
+        drawBtn.setAttribute('aria-pressed', String(d));
+        undoBtn.disabled = !d || map!.vertices() === 0;
+        clearBtn.disabled = !d && !geoIn.value && !file.value;
+        if (d) say(`${L.help} (${map!.vertices()} ${L.vertices})`);
+      });
+      return map;
+    }).catch(() => { mapEl.hidden = true; q('[data-aoi-off]').hidden = false; return null; });
+
+    drawBtn.addEventListener('click', async () => { const m = await ready; if (!m) return; m.drawing() ? m.finish() : m.startDraw(); });
+    undoBtn.addEventListener('click', async () => (await ready)?.undo());
+    clearBtn.addEventListener('click', async () => {
+      file.value = ''; file.removeAttribute('data-invalid');
+      (await ready)?.clear();
+      setGeo(null); say('');
+    });
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      file.removeAttribute('data-invalid');
+      if (!f) return;
+      try {
+        const g = await readAoi(f, Number(L.mb), types);
+        const a = setGeo(g, f.name);
+        (await ready)?.show(g);
+        say(L.fileOk.replace('{name}', f.name).replace('{n}', String(g.features.length)).replace('{area}', fmt.format(a)));
+      } catch (e) {
+        const code = e instanceof AoiError ? e.code : 'parse';
+        file.setAttribute('data-invalid', 'true');
+        setGeo(null);
+        say((code === 'type' ? L.errType : code === 'size' ? L.errSize : L.errParse).replace('{mb}', L.mb), true);
+        if (code !== 'parse') file.value = '';
+      }
+      clearBtn.disabled = false;
+    });
+    form.addEventListener('form:sent', async () => { (await ready)?.clear(); setGeo(null); say(''); });
   }
+
+  // preselect the service from ?service=…
+  const sel = form?.querySelector<HTMLSelectElement>('[name="service"]');
+  const want = new URLSearchParams(location.search).get('service');
+  if (sel && want && [...sel.options].some((o) => o.value === want)) sel.value = want;
 </script>
 
 <style>
-  .ct-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
-  .ct-form { display: grid; gap: 22px; padding: clamp(24px, 3vw, 40px); border-radius: 16px; border: 1px solid var(--rule); box-shadow: var(--shadow); background: #fff; }
+  .ct-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+  .ct-form { display: grid; gap: 22px; padding: clamp(24px, 3vw, 40px); border-radius: 16px; border: 1px solid var(--rule); box-shadow: var(--shadow); background: #fff; min-width: 0; }
   .ct-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .ct-form legend { padding: 0; margin-bottom: 9px; }
   .ct-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
-  .ct-scope { padding: 14px 16px; border-radius: var(--r); background: var(--lapis-tint); border: 1px solid #c9d4f3; }
-  .ct-scope[hidden] { display: none; }
-  .ct-scope-t { font-size: 13.5px; font-weight: 640; color: var(--lapis); }
-  .ct-scope-v { margin-top: 4px; font-weight: 560; }
+  .ct-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   .ct-file { padding: 10px; }
   .ct-form .seg { display: flex; flex-wrap: wrap; }
   .ct-send { display: flex; gap: 12px; align-items: center; }
+  .ct-send .btn[disabled] { opacity: 0.6; cursor: progress; }
+  .check a { color: var(--lapis); font-weight: 600; }
+  .ct-ts[hidden] { display: none; }
+
+  .aoi .hint { margin: -2px 0 10px; }
+  .aoi-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .aoi-bar[hidden] { display: none; }
+  .aoi-btn { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px; border-radius: 9px; border: 1px solid var(--rule-2); background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 560; cursor: pointer; }
+  .aoi-btn:hover:not([disabled]) { border-color: var(--lapis); color: var(--lapis); }
+  .aoi-btn[disabled] { opacity: 0.45; cursor: default; }
+  .aoi-btn[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .aoi-up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .aoi-up:focus-within { outline: 2px solid var(--lapis); outline-offset: 2px; }
+  .aoi-map { height: 340px; border-radius: 12px; border: 1px solid var(--rule); overflow: hidden; background: #e9edf2; z-index: 0; }
+  .aoi-map[hidden] { display: none; }
+  .aoi-map:global(.is-drawing) { cursor: crosshair; }
+  .aoi-map:global(.is-drawing) :global(.leaflet-container), .aoi-map:global(.is-drawing.leaflet-container) { cursor: crosshair; }
+  .aoi-off { margin-top: 8px; font-size: 13.5px; color: #8a5600; }
+  .aoi-status { margin-top: 8px; font-size: 14px; color: var(--ink-2); min-height: 1.4em; }
+  .aoi-status:global(.bad) { color: var(--pom-deep); font-weight: 560; }
+
   .ct-side { display: grid; gap: 40px; }
   .ct-next { list-style: none; margin-top: 18px; display: grid; gap: 0; border-inline-start: 2px solid var(--turq); }
   .ct-next li { position: relative; padding: 0 0 22px; padding-inline-start: 22px; color: var(--ink-2); }
@@ -153,10 +239,11 @@ const phone = plain(SITE.phone);
   .ct-direct ul { list-style: none; display: grid; gap: 18px; margin-top: 18px; }
   .ct-direct li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 14px; align-items: start; }
   .ct-direct li :global(.ico) { color: var(--lapis); margin-top: 3px; }
-  .ct-direct li span { display: grid; gap: 2px; color: var(--ink-2); }
+  .ct-direct li > span { display: grid; gap: 4px; color: var(--ink-2); }
   .ct-direct b { font-size: 14px; color: var(--ink-3); font-weight: 600; }
   .ct-direct a { color: var(--ink); font-weight: 560; text-decoration: none; justify-self: start; }
   .ct-direct a:hover { text-decoration: underline; }
+  .ct-links { display: flex !important; flex-wrap: wrap; gap: 6px 14px; }
   @media (max-width: 960px) { .ct-in { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 560px) { .ct-row { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .ct-row { grid-template-columns: minmax(0, 1fr); } .aoi-map { height: 280px; } }
 </style>

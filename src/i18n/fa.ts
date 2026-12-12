@@ -1,7 +1,11 @@
 // متن فارسی. جای‌خالی‌ها: [[...]]. پررنگ: **...**. بدون شکستن خط: _..._
-import type en from './en';
 
-const fa: typeof en = {
+/*
+ * OUT OF DATE: this translation predates the 2026 content rewrite of en.ts. Persian is switched
+ * off (SITE.persian = false); missing strings fall back to English. Before switching Persian on,
+ * retranslate from en.ts and remove keys that en.ts no longer has.
+ */
+const fa: Record<string, any> = {
   lang: 'fa',
   dir: 'rtl',
   locale: 'fa_IR',

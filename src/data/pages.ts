@@ -1,0 +1,20 @@
+/** Public pages for sitemap.xml. Add a line when you add a page. */
+export const pages = [
+  { path: '/', freq: 'monthly', priority: '1.0' },
+  { path: '/services/', freq: 'monthly', priority: '0.9' },
+  { path: '/industries/', freq: 'monthly', priority: '0.8' },
+  { path: '/explorer/', freq: 'monthly', priority: '0.7' },
+  { path: '/technology/', freq: 'monthly', priority: '0.8' },
+  { path: '/projects/', freq: 'monthly', priority: '0.8' },
+  { path: '/projects/taftan/', freq: 'yearly', priority: '0.6' },
+  { path: '/projects/tibesti/', freq: 'yearly', priority: '0.6' },
+  { path: '/projects/sierra-negra/', freq: 'yearly', priority: '0.6' },
+  { path: '/projects/kalut/', freq: 'yearly', priority: '0.6' },
+  { path: '/projects/fars-arc/', freq: 'yearly', priority: '0.6' },
+  { path: '/research/', freq: 'monthly', priority: '0.7' },
+  { path: '/about/', freq: 'yearly', priority: '0.6' },
+  { path: '/contact/', freq: 'yearly', priority: '0.8' },
+  { path: '/brand/', freq: 'yearly', priority: '0.3' },
+  { path: '/privacy/', freq: 'yearly', priority: '0.2' },
+  { path: '/terms/', freq: 'yearly', priority: '0.2' },
+] as const;

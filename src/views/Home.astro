@@ -1,9 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import Hero from '../components/home/Hero.astro';
-import Missions from '../components/home/Missions.astro';
+import Pillars from '../components/home/Pillars.astro';
 import Industries from '../components/home/Industries.astro';
 import Scenes from '../components/home/Scenes.astro';
+import Tiers from '../components/home/Tiers.astro';
+import Credibility from '../components/home/Credibility.astro';
+import Missions from '../components/home/Missions.astro';
+import FinalCta from '../components/home/FinalCta.astro';
 import type { Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -11,7 +15,11 @@ const { lang } = Astro.props;
 ---
 <Base lang={lang}>
   <Hero lang={lang} />
+  <Pillars lang={lang} />
   <Industries lang={lang} />
   <Scenes lang={lang} />
+  <Tiers lang={lang} />
+  <Credibility lang={lang} />
   <Missions lang={lang} />
+  <FinalCta lang={lang} />
 </Base>

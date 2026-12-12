@@ -1,0 +1,99 @@
+---
+import Base from '../layouts/Base.astro';
+import FinalCta from '../components/home/FinalCta.astro';
+import Icon from '../components/ui/Icon.astro';
+import { getDict, path, type Lang } from '../i18n';
+import { cases, papers } from '../data/research';
+
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const t = getDict(lang);
+const L = t.pages.caseStudy;
+const ix = cases.findIndex((c) => c.slug === slug);
+const c = cases[ix];
+const next = cases[(ix + 1) % cases.length];
+const p = papers.find((x) => x.slug === slug)!;
+const doi = `https://doi.org/${p.doi}`;
+const ld = [{
+  '@type': 'ScholarlyArticle',
+  headline: p.title,
+  author: p.authors.replace(/, &/g, ',').split(/\.,\s*/).map((a) => ({ '@type': 'Person', name: a.endsWith('.') ? a : `${a}.` })),
+  datePublished: String(p.year),
+  isPartOf: { '@type': 'Periodical', name: p.journal },
+  sameAs: doi,
+  identifier: { '@type': 'PropertyValue', propertyID: 'DOI', value: p.doi },
+}];
+const desc = `${c.short}: ${c.findings}`;
+---
+<Base lang={lang} title={`${c.short} | ${t.nav.projects}`} description={desc} current="projects" ld={ld}>
+  <section class="cs-head">
+    <div class="wrap">
+      <p class="cs-crumb"><a href={path(lang, '/projects/')}>{L.back}</a> / {L.kind}</p>
+      <h1 class="h1">{c.short}</h1>
+      <p class="cs-place"><Icon name="map-pin" size={16} />{c.place}</p>
+      <p class="cs-notice"><Icon name="info" size={16} />{L.notice}</p>
+    </div>
+  </section>
+
+  <article class="band">
+    <div class="wrap cs">
+      <div class="cs-main">
+        <section><h2>{L.question}</h2><p>{c.question}</p></section>
+        <section><h2>{L.data}</h2><p>{c.data}</p></section>
+        <section><h2>{L.method}</h2><p>{c.method}</p></section>
+        <section class="cs-find"><h2>{L.findings}</h2><p>{c.findings}</p></section>
+        <section>
+          <h2>{L.figures}</h2>
+          {c.figures?.length ? c.figures.map((f) => (
+            <figure class="cs-fig"><img src={f.src} alt={f.alt} loading="lazy" /><figcaption>{f.caption} <span>{f.credit}</span></figcaption></figure>
+          )) : (
+            <div class="cs-figs">
+              <p>{L.figuresText}</p>
+              <a href={doi} target="_blank" rel="noopener">{L.figuresLink}<Icon name="arrow-up-right" size={15} /></a>
+            </div>
+          )}
+        </section>
+        <section><h2>{L.limits}</h2><ul class="ticks">{c.limits.map((x) => <li>{x}</li>)}</ul></section>
+        <section class="cs-rel"><h2>{L.relevance}</h2><p>{c.relevance}</p></section>
+      </div>
+      <aside class="cs-side">
+        <h2>{L.reference}</h2>
+        <p class="cs-ref">{p.authors} ({p.year}). {p.title}. <i>{p.journal}</i>, {p.issue}.</p>
+        <p><a class="cs-doi" href={doi} target="_blank" rel="noopener">{t.common.doi} {p.doi}<Icon name="arrow-up-right" size={14} /></a></p>
+        {p.code && <p><a class="cs-doi" href={p.code} target="_blank" rel="noopener">{t.common.code}<Icon name="arrow-up-right" size={14} /></a></p>}
+        <a class="cs-next" href={path(lang, `/projects/${next.slug}/`)}><span>{L.next}</span>{next.short}<Icon name="arrow-right" size={16} /></a>
+      </aside>
+    </div>
+  </article>
+  <FinalCta lang={lang} />
+</Base>
+
+<style>
+  .cs-head { background: var(--night); color: var(--night-ink); padding-block: clamp(48px, 6vw, 88px) clamp(36px, 4vw, 56px); }
+  .cs-crumb { font-size: 14px; color: var(--night-ink-2); margin-bottom: 14px; }
+  .cs-crumb a { color: #fff; }
+  .cs-head .h1 { color: #fff; font-size: clamp(34px, 4.2vw, 58px); max-width: 20ch; }
+  .cs-place { display: flex; gap: 8px; align-items: center; margin-top: 16px; color: #c3cbdb; font-size: 17px; }
+  .cs-notice { display: inline-flex; gap: 8px; align-items: start; margin-top: 18px; padding: 9px 13px; border-radius: var(--r); border: 1px solid rgb(70 211 201 / 0.45); background: rgb(70 211 201 / 0.08); color: #bff0ec; font-size: 14px; }
+  .cs-notice :global(.ico) { flex: none; margin-top: 2px; }
+  .cs { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 32px clamp(32px, 5vw, 80px); align-items: start; }
+  .cs-main { display: grid; gap: 28px; }
+  .cs-main h2, .cs-side h2 { font-size: 13px; font-weight: 640; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; font-stretch: 100%; }
+  .cs-main p { font-size: 17.5px; color: var(--ink); max-width: 66ch; }
+  .cs-main .ticks { font-size: 16.5px; color: var(--ink-2); max-width: 66ch; }
+  .cs-find { padding: 20px 24px; border-radius: var(--r-lg); background: var(--turq-tint); }
+  .cs-find h2 { color: var(--turq-deep); }
+  .cs-figs { padding: 22px; border-radius: var(--r-lg); border: 1px dashed var(--rule-2); display: grid; gap: 10px; justify-items: start; }
+  .cs-figs p { font-size: 15.5px; color: var(--ink-2); }
+  .cs-figs a, .cs-doi { display: inline-flex; align-items: center; gap: 5px; color: var(--lapis); font-weight: 600; text-decoration: none; }
+  .cs-figs a:hover, .cs-doi:hover { text-decoration: underline; }
+  .cs-fig { margin: 0; } .cs-fig img { width: 100%; height: auto; border-radius: var(--r); } .cs-fig figcaption { font-size: 14px; color: var(--ink-3); margin-top: 6px; }
+  .cs-rel { padding-top: 24px; border-top: 1px solid var(--rule); }
+  .cs-side { position: sticky; top: 92px; display: grid; gap: 12px; padding: 24px; border-radius: var(--r-lg); background: var(--wash); border: 1px solid var(--rule); }
+  .cs-ref { font-size: 15px; color: var(--ink-2); }
+  .cs-doi { font-family: var(--mono); font-size: 13px; }
+  .cs-next { display: grid; gap: 4px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--rule-2); color: var(--ink); font-weight: 600; text-decoration: none; }
+  .cs-next span { font-size: 12.5px; color: var(--ink-3); font-weight: 560; }
+  .cs-next:hover { color: var(--lapis); }
+  @media (max-width: 900px) { .cs { grid-template-columns: minmax(0, 1fr); } .cs-side { position: static; } }
+</style>

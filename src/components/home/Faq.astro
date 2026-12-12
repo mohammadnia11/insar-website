@@ -1,17 +1,12 @@
 ---
 import Icon from '../ui/Icon.astro';
 import R from '../ui/R.astro';
-import { getDict, plain, type Lang } from '../../i18n';
+import { getDict, type Lang } from '../../i18n';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const q = t.faq;
-const ld = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: q.items.map((it) => ({ '@type': 'Question', name: plain(it.q), acceptedAnswer: { '@type': 'Answer', text: plain(it.a) } })),
-};
 ---
 <section class="band band--rule faq" aria-labelledby="faq-title">
   <div class="wrap faq-in">
@@ -25,7 +20,6 @@ const ld = {
       ))}
     </div>
   </div>
-  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
 </section>
 
 <style>

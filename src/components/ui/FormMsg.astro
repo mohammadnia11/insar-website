@@ -1,22 +1,30 @@
 ---
-// Status line for forms handled by src/scripts/forms.ts
-import R from './R.astro';
-import { getDict, plain, type Lang } from '../../i18n';
+// Status line for forms handled by src/scripts/forms.ts. Never claims success without a 2xx reply.
+import { getDict, path, type Lang } from '../../i18n';
 import { SITE } from '../../config/site';
 interface Props { lang: Lang; dark?: boolean }
 const { lang, dark = false } = Astro.props;
 const t = getDict(lang);
-const email = plain(SITE.email);
+const c = t.common;
+const email = SITE.email;
 ---
-<div class:list={['fmsg', { 'fmsg--dark': dark }]} data-form-msg role="status">
-  <p data-msg="off" hidden>{t.common.formOff} <a href={`mailto:${email}`} dir="ltr"><R t={SITE.email} /></a></p>
-  <p data-msg="ok" hidden>{t.common.formOk}</p>
-  <p data-msg="err" hidden>{t.common.formErr} <a href={`mailto:${email}`} dir="ltr"><R t={SITE.email} /></a></p>
+<div class:list={['fmsg', { 'fmsg--dark': dark }]} data-form-msg role="status" aria-live="polite" tabindex="-1">
+  <p data-msg="off" hidden>
+    <b>{c.formOff}</b>
+    {email ? <>{' '}{c.formOffMail} <a href={`mailto:${email}`} data-mailto={email} dir="ltr">{email}</a>.</> : <>{' '}<a href={path(lang, '/about/')}>{c.formOffNoMail}</a></>}
+  </p>
+  <p data-msg="sending" hidden>{c.formSending}</p>
+  <p data-msg="ok" hidden>{c.formOk}</p>
+  <p data-msg="err" hidden>{c.formErr}{email && <> {c.formErrMail} <a href={`mailto:${email}`} dir="ltr">{email}</a>.</>}</p>
+  <p data-msg="spam" hidden>{c.formSpam}</p>
+  <p data-msg="captcha" hidden>{c.formCaptcha}</p>
 </div>
 <style>
+  .fmsg:focus { outline: none; }
   .fmsg[data-kind] { padding: 12px 14px; border-radius: var(--r); font-size: 15px; line-height: 1.5; border: 1px solid var(--rule-2); background: var(--wash); color: var(--ink); }
   .fmsg[data-kind='ok'] { border-color: var(--turq); background: var(--turq-tint); }
-  .fmsg[data-kind='err'] { border-color: var(--pom); background: #fdeef0; }
+  .fmsg[data-kind='err'], .fmsg[data-kind='off'] { border-color: #e0a14a; background: #fbf3e4; }
+  .fmsg[data-kind='spam'], .fmsg[data-kind='captcha'] { border-color: var(--pom); background: #fdeef0; }
   .fmsg a { font-weight: 600; color: var(--lapis); }
   .fmsg--dark[data-kind] { background: rgb(255 255 255 / 0.06); border-color: var(--night-rule); color: var(--night-ink); }
   .fmsg--dark a { color: #fff; }

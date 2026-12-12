@@ -1,22 +1,19 @@
 ---
 import Icon from '../ui/Icon.astro';
-import R from '../ui/R.astro';
-import { getDict, path, digits, type Lang } from '../../i18n';
-import { SITE } from '../../config/site';
+import { getDict, path, type Lang } from '../../i18n';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const c = t.cta;
-const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.snapshot.days) };
 ---
 <section class="band band--turq fcta" aria-labelledby="fcta-title">
   <img class="fcta-mark" src="/brand/sarv-mark.webp" alt="" width="212" height="240" loading="lazy" />
   <div class="wrap fcta-in">
     <h2 id="fcta-title" class="h2">{c.title}</h2>
-    <p class="fcta-text"><R t={c.text} vars={vars} /></p>
+    <p class="fcta-text">{c.text}</p>
     <div class="fcta-btns">
-      <a class="btn btn--ink" href={`${path(lang, '/contact/')}?need=snapshot`}>{c.primary}<Icon name="arrow-right" size={18} /></a>
+      <a class="btn btn--ink" href={`${path(lang, '/contact/')}?service=feasibility`}>{c.primary}<Icon name="arrow-right" size={18} /></a>
       <a class="btn btn--ghost" href={path(lang, '/contact/')}>{c.secondary}</a>
     </div>
   </div>

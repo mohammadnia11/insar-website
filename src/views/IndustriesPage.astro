@@ -2,54 +2,105 @@
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Industries from '../components/home/Industries.astro';
-import Dots from '../components/home/Dots.astro';
-import Cases from '../components/home/Cases.astro';
 import FinalCta from '../components/home/FinalCta.astro';
 import Icon from '../components/ui/Icon.astro';
 import { railPlate } from '../lib/plates';
-import { getDict, type Lang } from '../i18n';
+import { getDict, path, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const pg = t.pages.industries;
 const ind = t.industries;
-const icons = { transport: 'train', water: 'droplets', cities: 'building', dams: 'waves', mining: 'pickaxe', energy: 'fuel', finance: 'landmark', government: 'satellite' } as const;
+const L = ind.labels;
+const icons = {
+  transport: 'train', water: 'droplets', cities: 'building', dams: 'waves', mining: 'pickaxe', energy: 'fuel', finance: 'landmark',
+  government: 'satellite', airports: 'plane', ports: 'anchor', landslides: 'mountain', earthquakes: 'activity', volcanoes: 'flame',
+} as const;
+// illustrative loops (AI-generated scenes), never project results
+const video: Record<string, string> = { water: 'subsidence', cities: 'city', transport: 'bridge', dams: 'dam', airports: 'airport', energy: 'refinery' };
 ---
-<Base lang={lang} title={pg.title} description={pg.lead} current="industries">
+<Base lang={lang} title={pg.title} description={pg.desc} current="industries">
   <PageHead title={pg.h1} lead={pg.lead} visual={railPlate(400, 250, 23)} caption={t.common.synthetic} />
   <Industries lang={lang} heading={false} />
 
-  <section class="band sectors" aria-label={pg.title}>
+  <section class="band sectors" aria-labelledby="sec-title">
     <div class="wrap">
-      <ul class="sec-grid">
+      <h2 id="sec-title" class="sr">{pg.jump}</h2>
+      <nav class="sec-jump" aria-label={pg.jump}>
+        {ind.items.map((it) => <a href={`#sector-${it.id}`}><Icon name={icons[it.id as keyof typeof icons]} size={15} />{it.tab}</a>)}
+      </nav>
+      <p class="sec-caveat"><Icon name="alert" size={18} />{ind.caveat}</p>
+      <ul class="sec-list">
         {ind.items.map((it) => (
           <li id={`sector-${it.id}`}>
-            <span class="sec-ico"><Icon name={icons[it.id as keyof typeof icons]} size={22} /></span>
-            <h2 class="h3">{it.name}</h2>
-            <p class="sec-ch">{it.challenge}</p>
-            <p class="sec-lab">{ind.labels.outputs}</p>
-            <ul class="ticks">{it.outputs.map((o) => <li>{o}</li>)}</ul>
-            <p class="sec-cad"><Icon name="clock" size={16} />{it.cadence}</p>
+            <div class="sec-media">
+              {video[it.id] ? (
+                <figure>
+                  <video src={`/scenes/${video[it.id]}.mp4`} poster={`/scenes/${video[it.id]}.webp`} width="512" height="288" muted loop playsinline preload="none" aria-hidden="true" data-sec-video></video>
+                  <figcaption>{t.common.illustrative}</figcaption>
+                </figure>
+              ) : (
+                <div class="sec-ico-big"><Icon name={icons[it.id as keyof typeof icons]} size={44} stroke={1.4} /></div>
+              )}
+            </div>
+            <div class="sec-body">
+              <h3 class="h3"><span class="sec-ico"><Icon name={icons[it.id as keyof typeof icons]} size={18} /></span>{it.name}</h3>
+              <dl class="sec-dl">
+                <div class="sec-wide"><dt>{L.problem}</dt><dd>{it.problem}</dd></div>
+                <div><dt>{L.measure}</dt><dd><ul class="ticks">{it.measure.map((x) => <li>{x}</li>)}</ul></dd></div>
+                <div><dt>{L.outputs}</dt><dd><ul class="ticks">{it.outputs.map((x) => <li>{x}</li>)}</ul></dd></div>
+                <div class="sec-lim"><dt>{L.limits}</dt><dd>{it.limits}</dd></div>
+                <div class="sec-ben"><dt>{L.benefit}</dt><dd>{it.benefit}</dd></div>
+              </dl>
+            </div>
           </li>
         ))}
       </ul>
+      <p class="sec-cta"><a class="btn btn--primary" href={`${path(lang, '/contact/')}?service=feasibility`}>{t.nav.cta}<Icon name="arrow-right" size={18} /></a></p>
     </div>
   </section>
-
-  <Dots lang={lang} />
-  <Cases lang={lang} />
   <FinalCta lang={lang} />
 </Base>
 
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vids = [...document.querySelectorAll<HTMLVideoElement>('[data-sec-video]')];
+  if (!still && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      const v = e.target as HTMLVideoElement;
+      if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
+    }), { threshold: 0.3 });
+    vids.forEach((v) => io.observe(v));
+  }
+</script>
+
 <style>
-  .sec-grid { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 5vw, 72px); }
-  .sec-grid > li { display: grid; gap: 10px; align-content: start; padding-block: 32px; border-top: 1px solid var(--rule); }
-  .sec-ico { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--lapis-tint); color: var(--lapis); }
-  .sec-grid .h3 { font-size: 23px; margin-top: 6px; }
-  .sec-ch { color: var(--ink-2); max-width: 54ch; }
-  .sec-lab { font-size: 14px; font-weight: 640; color: var(--lapis); margin-top: 6px; }
-  .sec-grid .ticks { font-size: 15.5px; }
-  .sec-cad { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink-3); margin-top: 4px; }
-  @media (max-width: 860px) { .sec-grid { grid-template-columns: minmax(0, 1fr); } }
+  .sec-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .sec-jump a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--rule-2); background: #fff; color: var(--ink-2); font-size: 14px; font-weight: 540; text-decoration: none; }
+  .sec-jump a:hover { border-color: var(--lapis); color: var(--lapis); }
+  .sec-caveat { display: flex; gap: 10px; align-items: start; padding: 14px 18px; border-radius: var(--r); background: var(--lapis-tint); border: 1px solid #c9d4f3; color: var(--ink); font-size: 15px; max-width: 90ch; }
+  .sec-caveat :global(.ico) { flex: none; color: var(--lapis); margin-top: 2px; }
+  .sec-list { list-style: none; margin-top: clamp(24px, 3vw, 40px); }
+  .sec-list > li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px clamp(28px, 4vw, 56px); padding-block: clamp(28px, 3.5vw, 44px); border-top: 1px solid var(--rule); scroll-margin-top: 90px; }
+  .sec-media figure { margin: 0; }
+  .sec-media video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-lg); background: var(--night); }
+  .sec-media figcaption { margin-top: 6px; font-size: 12.5px; color: var(--ink-3); }
+  .sec-ico-big { aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: var(--r-lg); background: radial-gradient(120% 120% at 30% 20%, #18264a, var(--night)); color: #46d3c9; }
+  .sec-body .h3 { display: flex; align-items: center; gap: 10px; font-size: clamp(21px, 2vw, 26px); }
+  .sec-ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--lapis-tint); color: var(--lapis); flex: none; }
+  .sec-dl { margin: 16px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 32px; }
+  .sec-dl dt { font-size: 12.5px; font-weight: 640; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lapis); margin-bottom: 6px; }
+  .sec-dl dd { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+  .sec-dl .ticks { font-size: 15px; }
+  .sec-wide { grid-column: 1 / -1; }
+  .sec-wide dd { font-size: 16.5px; color: var(--ink); max-width: 70ch; }
+  .sec-lim, .sec-ben { padding: 12px 14px; border-radius: var(--r); }
+  .sec-lim { background: #fbf3e4; }
+  .sec-lim dt { color: #8a5600; }
+  .sec-ben { background: var(--turq-tint); }
+  .sec-ben dt { color: var(--turq-deep); }
+  .sec-cta { margin-top: 24px; }
+  @media (max-width: 860px) { .sec-list > li { grid-template-columns: minmax(0, 1fr); } .sec-media { max-width: 480px; } }
+  @media (max-width: 560px) { .sec-dl { grid-template-columns: minmax(0, 1fr); } }
 </style>

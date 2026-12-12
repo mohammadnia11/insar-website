@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import R from '../components/ui/R.astro';
+import Icon from '../components/ui/Icon.astro';
+import { getDict, type Lang } from '../i18n';
+import { privacy, terms } from '../data/legal';
+
+interface Props { lang: Lang; kind: 'privacy' | 'terms' }
+const { lang, kind } = Astro.props;
+const t = getDict(lang);
+const pg = t.pages[kind];
+const body = kind === 'privacy' ? privacy : terms;
+---
+<Base lang={lang} title={pg.title} description={pg.desc}>
+  <PageHead title={pg.h1} />
+  <section class="band">
+    <div class="wrap lg">
+      <p class="lg-draft" role="note"><Icon name="alert" size={18} />{pg.draft}</p>
+      {body.map(([h, p]) => <section><h2 class="h3">{h}</h2><p><R t={p} /></p></section>)}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lg { display: grid; gap: 28px; max-width: 76ch; }
+  .lg-draft { display: flex; gap: 10px; align-items: start; padding: 14px 18px; border-radius: var(--r); background: #fbf3e4; border: 1px solid #ecd3a4; color: #5c3a00; font-size: 15px; }
+  .lg-draft :global(.ico) { flex: none; margin-top: 2px; }
+  .lg .h3 { font-size: 20px; margin-bottom: 8px; }
+  .lg p { color: var(--ink-2); font-size: 16.5px; }
+</style>
