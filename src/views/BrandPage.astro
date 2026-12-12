@@ -11,9 +11,7 @@ const { lang } = Astro.props;
 const t = getDict(lang);
 const pg = t.pages.brand;
 const files = [
-  ['sarv-logo.svg', 'light'], ['sarv-logo-on-dark.svg', 'dark'], ['sarv-logo-fa.svg', 'light'], ['sarv-logo-fa-on-dark.svg', 'dark'],
-  ['sarv-stacked.svg', 'light'], ['sarv-stacked-on-dark.svg', 'dark'], ['sarv-mark.svg', 'light'], ['sarv-mark-on-dark.svg', 'dark'],
-  ['sarv-logo-ink.svg', 'light'], ['sarv-logo-white.svg', 'lapis'], ['sarv-mark-ink.svg', 'light'], ['sarv-mark-white.svg', 'lapis'],
+  ['sarv-logo.png', 'light'], ['sarv-logo-on-dark.png', 'dark'], ['sarv-mark.png', 'light'], ['sarv-mark-on-dark.png', 'dark'],
 ] as const;
 const marks = ['var(--lapis)', 'var(--turq)', 'var(--saffron)'];
 const samples = ['SARV, ground motion 2026', 'پایش جابه‌جایی زمین با ماهواره', '−12.4 mm/yr ± 0.8', 'سرو'];
@@ -100,7 +98,7 @@ const fonts = ['var(--font)', 'var(--font-fa)', 'var(--mono)', "'Noto Kufi Arabi
   .br-files { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
   .br-files li { border-radius: var(--r-lg); overflow: hidden; background: #fff; border: 1px solid var(--rule); }
   .br-prev { height: 150px; display: grid; place-items: center; padding: 24px; }
-  .br-prev img { width: 100%; height: 100%; object-fit: contain; }
+  .br-prev img { width: 100%; height: 102px; object-fit: contain; min-height: 0; }
   .br-prev--light { background: #fff; border-bottom: 1px solid var(--rule); }
   .br-prev--dark { background: var(--night); }
   .br-prev--lapis { background: var(--lapis); }

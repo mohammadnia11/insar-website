@@ -77,8 +77,8 @@ const active = current || (here === path(lang, '/') ? 'home' : '');
 <style>
   .hdr { position: sticky; top: 0; z-index: 60; background: rgb(255 255 255 / 0.92); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); color: var(--ink); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 24px -18px rgb(12 20 36 / 0.35); }
   .hdr-in { display: flex; align-items: center; gap: clamp(16px, 3vw, 40px); min-height: 68px; }
-  .hdr-logo { height: 30px; display: flex; flex: none; color: var(--ink); border-radius: 4px; }
-  :global(html[lang='fa']) .hdr-logo { height: 34px; }
+  .hdr-logo { height: 40px; display: flex; flex: none; color: var(--ink); border-radius: 4px; }
+  :global(html[lang='fa']) .hdr-logo { height: 40px; }
   .hdr-nav { margin-inline-start: auto; }
   .hdr-nav ul { display: flex; gap: clamp(14px, 2vw, 30px); list-style: none; }
   .hdr-nav a, .hdr-lang { color: var(--ink-2); text-decoration: none; font-size: 15.5px; font-weight: 520; padding-block: 6px; transition: color 0.2s; }
@@ -107,6 +107,6 @@ const active = current || (here === path(lang, '/') ? 'home' : '');
   @media (max-width: 560px) {
     .hdr-cta { display: none; }
     .hdr-in { min-height: 60px; }
-    .hdr-logo { height: 26px; }
+    .hdr-logo { height: 34px; }
   }
 </style>

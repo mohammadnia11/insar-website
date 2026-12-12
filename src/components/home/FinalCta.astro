@@ -1,7 +1,6 @@
 ---
 import Icon from '../ui/Icon.astro';
 import R from '../ui/R.astro';
-import logo from '../../data/logo.json';
 import { getDict, path, digits, type Lang } from '../../i18n';
 import { SITE } from '../../config/site';
 
@@ -10,12 +9,9 @@ const { lang } = Astro.props;
 const t = getDict(lang);
 const c = t.cta;
 const vars = { km: digits(lang, SITE.snapshot.maxKm2), days: digits(lang, SITE.snapshot.days) };
-const [x0, y0, x1, y1] = logo.mark.bounds;
 ---
 <section class="band band--turq fcta" aria-labelledby="fcta-title">
-  <svg class="fcta-mark" viewBox={`${x0 - 2} ${y0 - 2} ${x1 - x0 + 4} ${y1 - y0 + 4}`} aria-hidden="true">
-    {logo.mark.bands.map((d: string) => <path d={d} />)}
-  </svg>
+  <img class="fcta-mark" src="/brand/sarv-mark.webp" alt="" width="212" height="240" loading="lazy" />
   <div class="wrap fcta-in">
     <h2 id="fcta-title" class="h2">{c.title}</h2>
     <p class="fcta-text"><R t={c.text} vars={vars} /></p>
@@ -28,7 +24,7 @@ const [x0, y0, x1, y1] = logo.mark.bounds;
 
 <style>
   .fcta { overflow: hidden; isolation: isolate; }
-  .fcta-mark { position: absolute; z-index: -1; inset-inline-end: max(-60px, calc((100vw - var(--wrap)) / 2 - 140px)); top: 50%; height: 150%; width: auto; transform: translateY(-50%); fill: none; stroke: #087c79; stroke-width: 0.5; opacity: 0.7; }
+  .fcta-mark { position: absolute; z-index: -1; inset-inline-end: max(-60px, calc((100vw - var(--wrap)) / 2 - 140px)); top: 50%; height: 130%; width: auto; transform: translateY(-50%); opacity: 0.16; mix-blend-mode: multiply; filter: grayscale(1); }
   :global([dir='rtl']) .fcta-mark { transform: translateY(-50%) scaleX(-1); }
   .fcta-in { display: grid; gap: 20px; justify-items: start; }
   .fcta .h2 { max-width: 18ch; font-size: clamp(32px, 4vw, 56px); }
@@ -36,5 +32,5 @@ const [x0, y0, x1, y1] = logo.mark.bounds;
   .fcta-text :global(.ph) { background: rgb(255 255 255 / 0.35); }
   .fcta-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
   .fcta { --focus: var(--ink); }
-  @media (max-width: 760px) { .fcta-mark { opacity: 0.35; inset-inline-end: -120px; } }
+  @media (max-width: 760px) { .fcta-mark { opacity: 0.1; inset-inline-end: -120px; } }
 </style>

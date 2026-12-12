@@ -646,7 +646,7 @@ const en = {
       story: 'SARV began in research. Working on remote volcanoes where satellites are the only instruments, Mohammadhossein used free Sentinel-1 imagery and careful processing to detect the first documented unrest at Taftan volcano, a result published in Geophysical Research Letters in 2025 and covered by the international press. The same methods measure the ground under dams, railways, mines and cities. Free imagery from Sentinel-1 and NISAR now makes that possible at a fraction of the usual price, and SARV exists to bring it to the engineers who need it.',
       name: 'Why SARV',
       nameText:
-        'Sarv is the Persian cypress: it bends in the wind and keeps standing. The name also hides the technology, SAR, the synthetic aperture radar every measurement starts from. Our mark draws a bent cypress, the boteh, as a set of interferometric fringes.',
+        'Sarv is the Persian cypress: it bends in the wind and keeps standing. The name also hides the technology, SAR, the synthetic aperture radar every measurement starts from. Our mark draws a cypress as bands of interferometric colour, circled by a satellite orbit.',
       valuesTitle: 'What we hold to',
       values: [
         ['Show the uncertainty', 'A number without its error bar is an opinion. Every point and metric we deliver carries one.'],
@@ -720,9 +720,9 @@ const en = {
       lead: 'Logo files, colours and type for partners, press and our own documents.',
       meaningTitle: 'The mark',
       meaning: [
-        'A boteh, the bent cypress of Persian textiles and tiles: a tree that bends and keeps standing.',
-        'Drawn as nested fringes, the way an interferogram draws a subsidence bowl.',
-        'Coloured like a velocity map, from stable lapis to a pomegranate centre: the point that moves most.',
+        'A cypress, the sarv of Persian gardens: a tree that bends in the wind and keeps standing.',
+        'Drawn as bands of colour, the way an interferogram and a velocity map draw ground motion, from stable blue to a red core that moves most.',
+        'Circled by an orbit: every measurement starts with a radar satellite passing overhead.',
       ],
       logosTitle: 'Logo files',
       paletteTitle: 'Colours',
@@ -741,7 +741,7 @@ const en = {
         ['Martian Mono', 'Coordinates, values and units only'],
         ['Noto Kufi Arabic', 'The Persian wordmark only'],
       ],
-      download: 'Download SVG',
+      download: 'Download PNG',
       rulesTitle: 'Please',
       rules: [
         'Keep clear space around the logo of at least the height of the S.',
